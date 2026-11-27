@@ -1,0 +1,10 @@
+# KiCad: lokale Dateien
+*.lck
+*.kicad_prl
+.history/
+*-backups/
+fp-info-cache
+_autosave-*
+
+# Python
+__pycache__/

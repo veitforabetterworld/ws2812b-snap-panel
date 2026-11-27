@@ -1,0 +1,104 @@
+# ws2812b-snap-panel
+
+Brechbares LED-Panel: **100 × 100 mm, 5 × 5 adressierbare LEDs im 20-mm-Raster**. Jede LED sitzt auf einer
+eigenen 20 × 20-mm-Zelle. Das Panel kann an jeder Zellgrenze auseinandergebrochen werden, z. B. in
+4 × 4, 3 × 5, Streifen oder einzelne Zellen. Jedes Stück funktioniert für sich oder zusammen mit anderen.
+Gedacht für Wortuhren, Wort-Thermometer und andere Anzeigen mit Lichtkammern.
+
+| Oberseite SMD | Oberseite THT | Unterseite |
+|---|---|---|
+| ![SMD oben](bilder/smd-oben.png) | ![THT oben](bilder/tht-oben.png) | ![unten](bilder/tht-unten.png) |
+
+## Zwei Varianten
+
+| Variante | LED | Kondensator | Löten |
+|---|---|---|---|
+| `smd` | WS2812B (5050) | 100 nF, 0603 | Bestückung durch JLCPCB (BOM/CPL liegen bei) oder Heißluft |
+| `tht` | 5-mm-LED mit Controller, 4 Beine: **PL9823-F5** oder **WS2812D-F5** | 100 nF Scheibenkondensator, RM 2,5 mm | normaler Lötkolben |
+
+**THT-Pinbelegung:** `DI + G DO` (1 DIN, 2 VDD, 3 GND, 4 DOUT), eckiges Pad und flache Seite der LED = **DI**.
+Die Belegung steht neben jedem Pin auf beiden Seiten der Platine. Je nach Hersteller kann sie abweichen,
+also vor dem Bestellen mit dem Datenblatt vergleichen. Die Beine dürfen leicht gespreizt werden: Die Pads haben
+2,16 mm Abstand statt 1,27 mm, damit sie sich gut von Hand löten lassen.
+
+## Aufbau einer Zelle
+
+- **Oberseite:** LED, 100 nF, Daten `DI → DO` und +5 V
+- **Unterseite:** durchgehende GND-Fläche
+- **Lötpunkte** je Zelle (durchkontaktiert, Ø 0,9 mm, Draht von unten durchstecken): `DI`, `DO`, `5V`, `GND`
+- **2 Befestigungslöcher** für M2-Kunststoffschrauben (2,2 × 6,5), in jeder Zelle oben rechts und unten links.
+  Bei einer gedrehten Zelle liegen sie wieder an denselben Stellen.
+- Alle Bauteile (`D7`, `C7 100nF`), Lötpunkte und die Datenrichtung (Pfeil) sind oben **und** unten beschriftet.
+  Man kann also ohne Schaltplan bestücken und anschließen.
+
+### Zickzack
+
+Reihe 1, 3, 5 laufen nach **rechts**, Reihe 2 und 4 nach **links**. Eine Zelle einer Linksreihe ist genau die um
+180° gedrehte Zelle einer Rechtsreihe. Daraus folgt:
+
+- **Innerhalb einer Reihe** sind die Daten über die Stege verbunden.
+- **Zwischen den Reihen** gibt es **keine** Datenverbindung. Am Reihenende `DO` mit `DI` der nächsten Reihe
+  verbinden (kurzer Draht). Wo das Panel gebrochen wird, ist vorher ja nicht bekannt.
+- **5 V und GND** sind auch zwischen den Reihen verbunden. Ein ganzes Panel braucht nur eine Einspeisung.
+- Wird ein Panel (oder ein Stück) **um 180° gedreht** eingebaut, passt es wieder ins Zickzack. So lassen sich
+  Anzeigen mit ungerader Reihenzahl aus mehreren Panels zusammensetzen.
+- Einzelne Zellen kann man beliebig drehen, sie passen in jede Reihe.
+
+## Brechen
+
+Zwischen den Zellen liegen 1,2 mm breite Frässchlitze. Pro Zellkante bleibt nur **ein schmaler Steg** stehen,
+gerade breit genug für die Leiterbahnen:
+
+- senkrechte Kanten: **1,85 mm** (Daten + 5 V oben, GND unten)
+- waagerechte Kanten: **1,5 mm** (5 V oben, GND unten)
+
+Zum Brechen das Panel an der Linie über eine Tischkante legen und abknicken, oder die Stege mit einem
+Seitenschneider durchtrennen. Danach ggf. den Grat mit einer Feile glätten. **Erst brechen, dann bestücken**
+(THT) bzw. vorsichtig brechen (SMD), damit keine Lötstellen reißen.
+
+## Bestellen (JLCPCB)
+
+| Datei | Inhalt |
+|---|---|
+| `fertigung/<variante>/ws2812b-snap-panel-<variante>_JLCPCB_Gerber.zip` | Gerber + Bohrdaten |
+| `fertigung/<variante>/BOM_JLCPCB.csv`, `CPL_JLCPCB.csv` | Stückliste und Bestückungsliste (SMD-Bestückung; LCSC-Nummern im Katalog wählen) |
+| `fertigung/<variante>/*.step` | 3D-Modell |
+
+Einstellungen: 2 Lagen, FR-4, 1,6 mm, 100 × 100 mm. Die Schlitze sind normale Innenfräsungen. JLCPCB verlangt dafür keinen Aufpreis
+(keine „Panelisierung durch JLCPCB“ wählen, das Panel ist schon fertig). Bei SMD-Bestückung die Drehung der
+LEDs in der Vorschau prüfen.
+
+## Stromversorgung
+
+Pro LED bis 60 mA (weiß, volle Helligkeit). 5 V-Netzteil passend dimensionieren und die Helligkeit in der
+Firmware begrenzen. Bei mehreren Panels jedes Panel bzw. jedes Stück an `5V`/`GND` einspeisen.
+
+## Gehäuse-Baukasten (OpenSCAD)
+
+`mechanik/snap_panel.scad` enthält Module für Wort-Anzeigen mit diesem Panel:
+Front mit Buchstaben und Lichtkammern (20-mm-Raster), Schraubdome für die Zellen, Rückdeckel zum
+Einklipsen, Halter für Arduino Nano (ohne Stiftleisten), kleine Platinen und Ferritantennen.
+
+```openscad
+use <ws2812b-snap-panel/mechanik/snap_panel.scad>
+letters = ["ESxIST", ...];
+sp_front(letters, rows = 11, cols = 11, face = "schwarz");
+```
+
+Benutzt z. B. von der Wortuhr und dem Wort-Thermometer (als Git-Submodul eingebunden).
+
+## Neu erzeugen
+
+Die Platinen werden vollständig von Skripten erzeugt (KiCad 10):
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\KiCad\10.0\bin\python.exe" scripts\gen_panel.py smd
+python scripts\export_jlcpcb.py          # erzeugt beide Varianten neu + Fertigungsdaten + DRC + Bilder
+```
+
+## Lizenz
+
+[PolyForm Noncommercial 1.0.0](LICENSE): frei nutzbar, veränderbar und weitergebbar, aber nur nicht kommerziell.
+Keine Gewährleistung, keine Haftung.
+
+Required Notice: Copyright Veit Götz (https://github.com/veitforabetterworld/ws2812b-snap-panel)
