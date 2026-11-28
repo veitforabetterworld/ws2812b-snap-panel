@@ -147,6 +147,11 @@ module sp_posts(rows, cols, zp, posts = "eins", len = 7) {
                 translate([corner[0] - 0.05, corner[1] - 0.05, zp]) cube([0.1, 0.1, len + 9]);
             }
             translate([cc[0] + h[0], cc[1] + h[1], zp - 0.01]) cylinder(d = 1.8, h = len - 0.5, $fn = 16);
+            // Auflage nur Ø 4: die Loetpunkte 5V/GND liegen 2,4 mm neben der Lochmitte (Platz fuer Loetstelle)
+            translate([cc[0] + h[0], cc[1] + h[1], zp - 0.01]) difference() {
+                cylinder(d = 30, h = 1.5, $fn = 32);
+                translate([0, 0, -0.01]) cylinder(d = 4, h = 1.6, $fn = 32);
+            }
         }
     }
 }
