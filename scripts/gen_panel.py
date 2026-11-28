@@ -114,20 +114,20 @@ PAD_LABELS = [('DI', (-8.3, -1.3)), ('DO', (8.3, -1.3)), ('5V', (-3.2, 8.6)), ('
 
 # ---------------- Loetbruecken zur Nachbarreihe ----------------
 # Je LED auf der DO-Seite eine Bruecke zur Zellkante oben und eine zur Zellkante unten (Vorlage; in ungeraden,
-# gedrehten Reihen ist 'up' physisch unten). Ueber jeden waagerechten Steg laufen zwei Datenleitungen
-# uebereinander an derselben Stelle (x = +/-0,6):
-#   Oberseite:  Leitung nach UNTEN (DO der oberen LED -> DI der unteren), daneben 5V
-#   Unterseite: Leitung nach OBEN  (DO der unteren LED -> DI der oberen), daneben GND
-# Darum je Lage hoechstens zwei Bahnen auf dem Steg. Unter geraden Reihen liegen die Leitungen rechts
-# (x = +0,6), unter ungeraden links (x = -0,6), jeweils auf der Seite, wo DO und DI der beiden Zellen liegen.
-# Die Unterseiten-Leitungen naehern sich dem Steg von der Seite, auf der kein GND liegt, damit die GND-Flaeche
-# auf dem Steg mit der Zelle verbunden bleibt.
+# gedrehten Reihen ist 'up' physisch unten).
+# Ueber jeden waagerechten Steg laufen zwei Datenleitungen, je Lage hoechstens zwei Bahnen:
+#   Oberseite:  5V (Mitte) + Leitung nach UNTEN (DO der oberen LED -> DI der unteren), 0,6 mm daneben
+#   Unterseite: Leitung nach OBEN (DO der unteren LED -> DI der oberen) unter 5V, GND unter der oberen Leitung
+# Unter geraden Reihen liegt die obere Leitung rechts der Mitte, unter ungeraden links, jeweils auf der Seite,
+# wo DO und DI der beiden Zellen liegen. Die untere Leitung kommt von der anderen Seite und laeuft mit einer
+# 45-Grad-Schraege direkt auf den Steg.
 LX = 0.6
 JP_UP = [(6.5, -2.2), (6.5, -3.5)]          # Pad 1 (DO), Pad 2 (zur Zelle an der Vorlagen-Oberkante)
 JP_DN = [(6.5, 5.3), (6.5, 6.6)]            # Pad 1 (DO), Pad 2 (zur Zelle an der Vorlagen-Unterkante)
 JP_PAD = (1.5, 1.0)                         # Pad Breite x Hoehe, Abstand 0,3 mm
 VY = 4.25                                   # Durchkontaktierung unter der 5V-Schiene hindurch
 W_LTAB = 0.2                                # Datenleitung ueber den waagerechten Steg
+BX = 0.15                                   # Unterseiten-Leitung auf dem Steg: unter 5V, auf ihrer Anlaufseite
 F, B = 'F', 'B'
 # (Netz, Richtung, Lage, Breite, Punkte); Netz LU/LD = DI der Nachbarzelle oben/unten
 LINKS = {
@@ -135,8 +135,8 @@ LINKS = {
         # oben: DI-Abzweig oben (Leitung nach unten aus der Reihe darueber), DO -> Bruecke -> Unterseite
         ('DO', 'up', F, W_SIG, [(6.5, 0), JP_UP[0]]),
         ('LU', 'up', F, W_SIG, [JP_UP[1], (4.6, -5.4)]),
-        ('LU', 'up', B, W_SIG, [(4.6, -5.4), (4.6, -6.8), (3.3, -8.1), (-1.6, -8.1), (-LX, -8.8)]),
-        ('LU', 'up', B, W_LTAB, [(-LX, -8.8), (-LX, -HALF)]),
+        ('LU', 'up', B, W_SIG, [(4.6, -5.4), (4.6, -6.8), (3.3, -8.1), (BX + 0.8, -8.1), (BX, -8.9)]),
+        ('LU', 'up', B, W_LTAB, [(BX, -8.9), (BX, -HALF)]),
         ('DI', 'up', F, W_SIG, DI_UP[:-1]),
         ('DI', 'up', F, W_LTAB, DI_UP[-2:]),
         # unten: DO -> Bruecke -> Oberseite (nach unten), DI-Abzweig auf der Unterseite
@@ -144,8 +144,8 @@ LINKS = {
         ('DO', 'dn', F, W_SIG, [(6.5, VY), JP_DN[0]]),
         ('LD', 'dn', F, W_SIG, [JP_DN[1], (6.5, 7.6), (5.3, 8.8), (LX, 8.8)]),
         ('LD', 'dn', F, W_LTAB, [(LX, 8.8), (LX, HALF)]),
-        ('DI', 'dn', B, W_SIG, [(-6.5, 0), (-6.5, 3.6), (-5.1, 5.0), (1.6, 5.0), (1.6, 8.0), (LX, 8.8)]),
-        ('DI', 'dn', B, W_LTAB, [(LX, 8.8), (LX, HALF)]),
+        ('DI', 'dn', B, W_SIG, [(-6.5, 0), (-6.5, 3.6), (-5.1, 5.0), (-BX - 0.85, 5.0), (-BX - 0.85, 8.2), (-BX, 9.05)]),
+        ('DI', 'dn', B, W_LTAB, [(-BX, 9.05), (-BX, HALF)]),
     ],
     1: [   # ungerade Reihe (gedreht, laeuft nach links); Vorlage 'dn' = physisch oben
         # Vorlagen-Unterkante: DI-Abzweig oben (Leitung nach unten), DO -> Bruecke -> Unterseite (nach oben)
@@ -155,14 +155,14 @@ LINKS = {
         ('DO', 'dn', B, W_SIG, [(6.5, 0), (6.5, VY)]),
         ('DO', 'dn', F, W_SIG, [(6.5, VY), JP_DN[0]]),
         ('LD', 'dn', F, W_SIG, [JP_DN[1], (5.2, 7.2)]),
-        ('LD', 'dn', B, W_SIG, [(5.2, 7.2), (5.2, 5.0), (-1.6, 5.0), (-1.6, 8.0), (-LX, 8.8)]),
-        ('LD', 'dn', B, W_LTAB, [(-LX, 8.8), (-LX, HALF)]),
+        ('LD', 'dn', B, W_SIG, [(5.2, 7.2), (5.2, 8.2), (BX + 0.8, 8.2), (BX, 9.0)]),
+        ('LD', 'dn', B, W_LTAB, [(BX, 9.0), (BX, HALF)]),
         # Vorlagen-Oberkante (physisch unten): DO -> Bruecke -> Oberseite, DI-Abzweig auf der Unterseite
         ('DO', 'up', F, W_SIG, [(6.5, 0), JP_UP[0]]),
         ('LU', 'up', F, W_SIG, [JP_UP[1], (4.6, -5.4), (4.6, -6.8), (LX, -8.8)]),
         ('LU', 'up', F, W_LTAB, [(LX, -8.8), (LX, -HALF)]),
-        ('DI', 'up', B, W_SIG, [(-6.5, 0), (-6.5, -6.6), (-5.5, -7.6), (1.6, -7.6), (LX, -8.6)]),
-        ('DI', 'up', B, W_LTAB, [(LX, -8.6), (LX, -HALF)]),
+        ('DI', 'up', B, W_SIG, [(-6.5, 0), (-6.5, -6.6), (-5.5, -7.6), (-BX - 0.8, -7.6), (-BX, -8.4)]),
+        ('DI', 'up', B, W_LTAB, [(-BX, -8.4), (-BX, -HALF)]),
     ],
 }
 LINK_VIAS = {
@@ -174,8 +174,8 @@ HOLES = [(6.5, -6.5), (-6.5, 6.5)]   # bei 180 Grad Drehung auf sich selbst abge
 
 # Stege (Start, Ende) entlang der Zellkante: so schmal wie moeglich, nur fuer die Leiterbahnen.
 #   senkrechte Kanten: Daten (y = 0, 0,3 mm) + 5V (y = 0,65, 0,5 mm), GND unten -> 1,85 mm
-#   waagerechte Kanten: oben 5V (x = 0, 0,5 mm) + Daten (0,2 mm), unten GND + Daten -> 1,55 mm.
-#   Unter geraden Reihen liegen die Daten bei x = +0,6 (Steg rechts der Mitte), unter ungeraden bei -0,6.
+#   waagerechte Kanten: oben 5V (x = 0, 0,5 mm) + Daten (0,2 mm, x = +/-0,6), unten Daten (unter 5V) + GND
+#   (unter der oberen Datenleitung) -> 1,55 mm. Unter geraden Reihen liegt der Steg rechts der Mitte.
 TABS_V = [(-0.6, 1.25)]
 TABS_H = {0: [(-0.55, 1.0)], 1: [(-1.0, 0.55)]}   # nach Paritaet der Reihe ueber dem Steg
 
