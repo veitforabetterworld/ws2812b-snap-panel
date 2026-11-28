@@ -9,10 +9,10 @@
 // Teile:
 //   sp_front(...)        Rahmen + Front mit Buchstaben + Lichtkammern + Schraubdome fuer die Platinen
 //   sp_front_white(...)  weisser Teil der Front (Diffusor, im Modus "schwarz" auch die Buchstaben)
-//   sp_cover(...)        Rueckdeckel zum Einklipsen, children() = Halter auf der Innenseite
+//   sp_cover(...)        Rueckdeckel zum Einklipsen, Aufhaengungen, USB-C, children() = Halter innen
 //   sp_nano_holder()     Halter Arduino Nano ohne Stiftleisten (Clip)
 //   sp_pcb_clip(l, w, t) Halter fuer kleine Platinen (Clip an den Laengsseiten)
-//   sp_rod_clip(d, l)    Halter fuer Ferritantennen
+//   sp_rod_clip(d, l)    Halter fuer Ferritantennen (mit sp_rod_cut: Mulde im Deckel)
 //
 // Druck: Front mit der Sichtseite nach unten. Alle Ueberhaenge sind auf 45 Grad angeschraegt.
 //   face = "schwarz": schwarze Front mit weissen Buchstaben -> Mehrfarbdruck (AMS/MMU), zwei STLs
@@ -34,8 +34,8 @@ function sp_mask_t() = 1.6;      // schwarze Maske mit Buchstaben
 function sp_diff_t() = 0.6;      // weisser Diffusor
 function sp_front_t() = sp_mask_t() + sp_diff_t();
 function sp_cover_t() = 3;       // Rueckdeckel
-function sp_cavity() = 16;       // Raum fuer Elektronik zwischen Deckel und LED-Platine
-function sp_chamber() = 18;      // Tiefe der Lichtkammern (LED bis Front)
+function sp_cavity() = 11;       // Raum fuer Elektronik zwischen Deckel und LED-Platine (Nano ohne Stiftleisten)
+function sp_chamber() = 12;      // Tiefe der Lichtkammern (LED bis Front; THT-LED 5 mm ist ca. 9 mm hoch)
 function sp_grid_t() = 1.2;      // Kammerwaende
 
 function sp_inner(rows, cols) = [cols * sp_pitch() + 2 * sp_fit(), rows * sp_pitch() + 2 * sp_fit()];
@@ -45,9 +45,18 @@ function sp_z_pcb_top(cav = sp_cavity()) = sp_z_pcb(cav) + sp_pcb_t();
 function sp_height(cav = sp_cavity(), ch = sp_chamber()) = sp_z_pcb_top(cav) + ch + sp_front_t();
 function sp_cell(r, c, rows, cols) = [(c + 0.5 - cols / 2) * sp_pitch(), (rows / 2 - r - 0.5) * sp_pitch()];
 
-// Clips: Nut in der Rahmenwand, Haken am Deckel
-function sp_clip_z() = sp_cover_t() + 12;   // Unterkante der Nut
-CLIP_W = 12; CLIP_T = 1.6; CLIP_HOOK = 0.9; CLIP_GAP = 0.3;
+// Clips: waagerechte Federzunge im Deckelrand (federt in der Deckelebene, darum auch bei flachem Gehaeuse
+// lang genug), Haken am freien Ende greift in eine Nut der Rahmenwand.
+function sp_clip_z() = sp_cover_t() + 4;    // Unterkante der Nut
+CLIP_L = 20;        // freie Laenge der Zunge
+CLIP_T = 1.5;       // Dicke der Zunge
+CLIP_HOOK = 0.7;    // Hakentiefe in der Nut
+CLIP_GAP = 0.3;     // Luft Deckel - Rahmen
+CLIP_SLOT = 1.2;    // Freischnitt hinter der Zunge (Federweg)
+// USB-C-Buchsenplatine (5V-Einspeisung, mit 5,1-kOhm-CC-Widerstaenden), BITTE NACHMESSEN:
+// Platine [Breite x, Tiefe y, Dicke], Buchse ragt USBC_OVER ueber die Platinenkante
+USBC_PCB = [12.0, 10.0, 1.0]; USBC_OVER = 0.8; USBC_RIB = 1.5;
+function sp_usbc_z() = sp_cover_t() + USBC_RIB + USBC_PCB[2] + 1.65;   // Mitte der Buchse
 function sp_clip_pos(rows, cols) = let(i = sp_inner(rows, cols)) concat(
     [for (x = [-i[0] / 4, i[0] / 4]) [x, i[1] / 2, 0]],
     [for (x = [-i[0] / 4, i[0] / 4]) [x, -i[1] / 2, 180]],
@@ -73,7 +82,7 @@ module sp_letters_2d(letters, rows, cols, size = 12, font = "Liberation Sans:sty
 
 // ---------------- Front ----------------
 module sp_front(letters, rows, cols, face = "schwarz", size = 12, cav = sp_cavity(), ch = sp_chamber(),
-                posts = "eins", ldr = [0, 0]) {
+                posts = "eins", ldr = [0, 0], usbc_x = undef) {
     i = sp_inner(rows, cols); o = sp_outer(rows, cols);
     H = sp_height(cav, ch);
     zp = sp_z_pcb_top(cav);
@@ -85,15 +94,19 @@ module sp_front(letters, rows, cols, face = "schwarz", size = 12, cav = sp_cavit
                 translate([0, 0, -1]) linear_extrude(zf + 1) square(i, center = true);
             }
             sp_grid(rows, cols, zp, zf);
-            sp_posts(rows, cols, zp, posts);
-            sp_cover_stops(i);
+            sp_posts(rows, cols, zp, posts, ch = zf - zp);
+            sp_cover_stops(i, cav);
         }
         // weisse Bereiche ausschneiden (werden von sp_front_white gefuellt)
         sp_white_body(letters, rows, cols, face, size, H, i, o, true);
         // Clip-Nuten in der Rahmenwand
         for (p = sp_clip_pos(rows, cols))
             translate([p[0], p[1], sp_clip_z()]) rotate(p[2])
-                translate([-(CLIP_W + 1) / 2, -0.01, 0]) cube([CLIP_W + 1, CLIP_HOOK + 0.5, 2]);
+                translate([CLIP_L / 2 - 7.5, -0.01, 0]) cube([7, CLIP_HOOK + 0.5, 2]);
+        // USB-C-Buchse in der Unterseite (Fenster fuer den Stecker, 13 x 7 mm)
+        if (usbc_x != undef)
+            translate([usbc_x, -i[1] / 2 + 1, sp_usbc_z()]) rotate([90, 0, 0])
+                hull() for (x = [-3.25, 3.25]) translate([x, 0, 0]) cylinder(d = 7, h = sp_wall() + 2, $fn = 32);
         // Hebelschlitz zum Abnehmen des Deckels (unten Mitte)
         translate([-6, -o[1] / 2 - 1, -1]) cube([12, sp_wall() + 1.01, 2.5]);   // bis zur Deckelkante
         // LDR (Helligkeitssensor) in der Unterseite, im Elektronikraum
@@ -131,9 +144,9 @@ module sp_grid(rows, cols, zp, zf) {
     for (r = [1:rows - 1]) translate([-i[0] / 2, (rows / 2 - r) * p - t / 2, zp]) cube([i[0], t, zf - zp]);
 }
 
-// Schraubdome fuer M2-Kunststoffschrauben (2,2 x 6,5) in den Kammerecken.
+// Schraubdome fuer M2-Kunststoffschrauben (2,2 x 6,5) in den Kammerecken, 6 mm hoch.
 // posts = "eins": ein Dom je Zelle (oben rechts), "beide": beide Loecher, "keine"
-module sp_posts(rows, cols, zp, posts = "eins", len = 7) {
+module sp_posts(rows, cols, zp, posts = "eins", len = 6, ch = sp_chamber()) {
     p = sp_pitch(); t = sp_grid_t();
     hs = posts == "beide" ? sp_holes() : posts == "eins" ? [sp_holes()[0]] : [];
     for (r = [0:rows - 1], c = [0:cols - 1], h = hs) {
@@ -144,7 +157,7 @@ module sp_posts(rows, cols, zp, posts = "eins", len = 7) {
             hull() {
                 translate([cc[0] + h[0], cc[1] + h[1], zp]) cylinder(d = 5, h = len, $fn = 32);
                 // Schraege 45 Grad zur Ecke hin (Ueberhang beim Druck mit der Front nach unten)
-                translate([corner[0] - 0.05, corner[1] - 0.05, zp]) cube([0.1, 0.1, len + 9]);
+                translate([corner[0] - 0.05, corner[1] - 0.05, zp]) cube([0.1, 0.1, min(len + 9, ch)]);
             }
             translate([cc[0] + h[0], cc[1] + h[1], zp - 0.01]) cylinder(d = 1.8, h = len - 0.5, $fn = 16);
             // Auflage nur Ø 4: die Loetpunkte 5V/GND liegen 2,4 mm neben der Lochmitte (Platz fuer Loetstelle)
@@ -157,64 +170,107 @@ module sp_posts(rows, cols, zp, posts = "eins", len = 7) {
 }
 
 // Anschlaege fuer den Deckel in den Innenecken
-module sp_cover_stops(i) {
+module sp_cover_stops(i, cav = sp_cavity()) {
     for (sx = [-1, 1], sy = [-1, 1]) {
         k = [sx * i[0] / 2, sy * i[1] / 2];
         hull() {
             translate([k[0] - (sx > 0 ? 8 : 0), k[1] - (sy > 0 ? 8 : 0), sp_cover_t()]) cube([8, 8, 2]);
-            translate([k[0] - (sx > 0 ? 0.5 : 0), k[1] - (sy > 0 ? 0.5 : 0), sp_cover_t()]) cube([0.5, 0.5, 10]);
+            translate([k[0] - (sx > 0 ? 0.5 : 0), k[1] - (sy > 0 ? 0.5 : 0), sp_cover_t()]) cube([0.5, 0.5, min(10, cav - 3)]);
         }
     }
 }
 
 // ---------------- Rueckdeckel ----------------
-// keyholes: Aufhaengung (Schluesselloch fuer Schraube mit Kopf <= 8 mm)
-module sp_cover(rows, cols, keyholes = true, dc_jack = [0, 0]) {
+// keyholes: Aufhaengungen wie beim Bilderrahmen (Liste von x-Positionen oder true = links, Mitte, rechts),
+//           Form wie ein Butternut-Kuerbis: unten rundes Loch fuer den Kopf, darueber ein schmaler Hals.
+// usbc_x:   USB-C-Buchsenplatine an der Unterkante (gleicher Wert wie bei sp_front)
+module sp_cover(rows, cols, keyholes = true, usbc_x = undef) {
     i = sp_inner(rows, cols);
     c = i - [2, 2] * CLIP_GAP;
+    kx = keyholes == true ? [-i[0] / 4, 0, i[0] / 4] : keyholes == false ? [] : keyholes;
+    ky = sp_keyhole_y(rows, cols);
     difference() {
         union() {
             sp_rrect(c, 1, sp_cover_t());
             for (p = sp_clip_pos(rows, cols)) translate([p[0], p[1], 0]) rotate(p[2]) sp_clip_arm();
-            if (keyholes) for (x = [-i[0] / 4, i[0] / 4]) translate([x, i[1] / 2 - 25, 0]) sp_keyhole_boss();
+            for (x = kx) translate([x, ky, 0]) sp_keyhole_boss();
+            if (usbc_x != undef) translate([usbc_x, -i[1] / 2, 0]) sp_usbc_holder();
             children();
         }
-        if (keyholes) for (x = [-i[0] / 4, i[0] / 4]) translate([x, i[1] / 2 - 25, 0]) sp_keyhole_cut();
-        if (dc_jack != [0, 0]) translate([dc_jack[0], dc_jack[1], -1]) cylinder(d = 8.2, h = sp_cover_t() + 2, $fn = 48);
+        for (p = sp_clip_pos(rows, cols)) translate([p[0], p[1], 0]) rotate(p[2]) sp_clip_cut();
+        for (x = kx) translate([x, ky, 0]) sp_keyhole_cut();
     }
 }
+function sp_keyhole_y(rows, cols) = sp_inner(rows, cols)[1] / 2 - 28;   // Mitte des runden Lochs
 
-// Federarm mit Haken; lokale Koordinaten: Rahmenwand bei y = 0 (innen y < 0), Arm zeigt nach +z
+// Federzunge; lokale Koordinaten: Rahmenwand innen bei y = 0 (innen y < 0), Zunge entlang x,
+// fest am Ende x = -CLIP_L/2, Haken am freien Ende x = +CLIP_L/2.
 module sp_clip_arm() {
     zt = sp_clip_z() + 1.9;
-    translate([-CLIP_W / 2, -CLIP_GAP - CLIP_T, 0]) {
-        cube([CLIP_W, CLIP_T, zt]);
-        // Fuss verstaerkt
-        translate([0, -2, 0]) hull() { cube([CLIP_W, 2 + CLIP_T, sp_cover_t() + 0.5]); cube([CLIP_W, CLIP_T, sp_cover_t() + 3]); }
-        // Haken: Haltefläche unten (bei sp_clip_z + 0.3), Einfuehrschraege oben
-        hull() {
-            translate([0, CLIP_T - 0.01, sp_clip_z() + 0.3]) cube([CLIP_W, CLIP_HOOK + CLIP_GAP - 0.1, 0.6]);
-            translate([0, CLIP_T - 0.01, zt - 0.2]) cube([CLIP_W, 0.01, 0.2]);
-        }
+    y0 = -CLIP_GAP - CLIP_T;
+    translate([-CLIP_L / 2, y0, 0]) cube([CLIP_L, CLIP_T, zt]);
+    // Fuss am festen Ende
+    translate([-CLIP_L / 2 - 4, y0 - 3, 0]) cube([4.01, CLIP_T + 3, zt]);
+    // Haken: Einfuehrschraege oben, flache Schraege (ca. 20 Grad) unten -> haelt, laesst sich aber abhebeln
+    translate([CLIP_L / 2 - 7, 0, 0]) hull() {
+        translate([0, -CLIP_GAP - 0.01, sp_clip_z()]) cube([6, 0.01, zt - sp_clip_z()]);
+        translate([0, -CLIP_GAP - 0.01, sp_clip_z() + 0.35]) cube([6, CLIP_GAP + CLIP_HOOK - 0.1, 0.25]);
     }
 }
+// Freischnitt im Deckel hinter und am Ende der Zunge
+module sp_clip_cut() {
+    y0 = -CLIP_GAP - CLIP_T;
+    translate([-CLIP_L / 2, y0 - CLIP_SLOT, -1]) cube([CLIP_L + CLIP_SLOT, CLIP_SLOT, sp_cover_t() + 2]);
+    translate([CLIP_L / 2, y0 - CLIP_SLOT, -1]) cube([CLIP_SLOT, CLIP_SLOT + CLIP_T + 1, sp_cover_t() + 2]);
+}
 
+// Aufhaengung: Deckel dort nur KH_T dick, dahinter eine Tasche fuer den Kopf.
+// Kopf (Schraube mit Kopf <= 9 mm, Nagel mit Kopf >= 4 mm) durch den runden Bauch stecken, Gehaeuse
+// nach unten rutschen lassen: Schraube Ø 4 sitzt unten im Hals, ein duenner Nagel rutscht weiter nach oben.
+// Schraube/Nagel ca. 4-5 mm aus der Wand stehen lassen.
+KH_T = 2;           // Deckeldicke an der Aufhaengung
+KH_POCKET = 2.8;    // Hoehe der Kopftasche
 module sp_keyhole_boss() {
-    // innen eine Tasche, damit der Schraubenkopf hinter den Deckel greifen kann
-    translate([-7, -7, 0]) cube([14, 20, sp_cover_t() + 4]);
+    translate([-8, -8, 0]) cube([16, 8 + 15 + 5, KH_T + KH_POCKET + 1.5]);
 }
 module sp_keyhole_cut() {
-    translate([0, 0, -1]) cylinder(d = 8.5, h = sp_cover_t() + 1.02, $fn = 40);            // Kopf einfuehren
-    hull() for (y = [0, 8]) translate([0, y, -1]) cylinder(d = 4.2, h = sp_cover_t() + 1.02, $fn = 24); // Schaft
-    hull() for (y = [0, 8]) translate([0, y, sp_cover_t()]) cylinder(d = 8.5, h = 2.5, $fn = 40);      // Kopf-Tasche
+    // Butternut-Umriss: runder Bauch Ø 9,5 unten, gerundete Schultern, langer Hals Ø 4,4 -> Ø 3,4 oben
+    translate([0, 0, -1]) linear_extrude(KH_T + 1.01) offset(r = -1.5, $fn = 24) offset(r = 1.5, $fn = 24) {
+        circle(d = 9.5, $fn = 48);
+        hull() { translate([0, 2]) circle(d = 4.4, $fn = 32); translate([0, 15]) circle(d = 3.4, $fn = 24); }
+    }
+    // Kopftasche hinter dem Deckel ueber die ganze Laenge, damit der Kopf nach oben rutschen kann
+    translate([0, 0, KH_T]) hull() for (y = [0, 15]) translate([0, y, 0]) cylinder(d = 10, h = KH_POCKET, $fn = 48);
+}
+
+// USB-C-Buchsenplatine: liegt auf einer Rippe, Buchse zeigt nach -y zur Rahmenwand (y = 0 = Innenkante).
+// Hinten ein Anschlag (nimmt die Steckkraft auf), vorn zwei Nasen (gegen Herausziehen), seitlich Rastnasen.
+module sp_usbc_holder() {
+    l = USBC_PCB[0]; w = USBC_PCB[1]; t = USBC_PCB[2]; h = USBC_RIB; g = 0.3;
+    zt = h + t;
+    y1 = CLIP_GAP + USBC_OVER;                      // Platinenvorderkante, von der Rahmenwand gemessen
+    translate([0, y1, sp_cover_t() - 0.01]) {
+        translate([-l / 2, 1, 0]) cube([l, w - 2, h]);                         // Rippe
+        translate([-l / 2, w + g, 0]) cube([l, 2, zt + 3]);                    // Anschlag hinten
+        for (s = [-1, 1]) {
+            translate([s * (l / 2 - 0.7) - 0.6, -0.9, 0]) cube([1.2, 0.9 - g / 2, zt + 0.8]);   // Nase vorn
+            translate([s > 0 ? l / 2 + g : -l / 2 - g - 1.6, w / 4, 0]) {
+                cube([1.6, w / 2, zt + 1.6]);
+                hull() {
+                    translate([s > 0 ? -0.8 : 1.6, 0, zt + 0.15]) cube([0.8, w / 2, 0.5]);
+                    translate([s > 0 ? -0.01 : 1.6, 0, zt + 1.5]) cube([0.01, w / 2, 0.1]);
+                }
+            }
+        }
+    }
 }
 
 // ---------------- Halter ----------------
 // Arduino Nano ohne Stiftleisten (18 x 43,2 mm). USB-Buchse zeigt nach +x.
-// Liegt auf zwei Querrippen (3 mm hoch, Platz fuer Bauteile unten), USB-Ende unter Nasen schieben,
+// Liegt auf zwei Querrippen (1,8 mm hoch, Platz fuer die Bauteile unten), USB-Ende unter Nasen schieben,
 // am anderen Ende rastet ein Federhaken ein.
 NANO = [43.2, 18.0];
-module sp_nano_holder(h = 3) {
+module sp_nano_holder(h = 1.8) {
     L = NANO[0]; W = NANO[1]; t = sp_pcb_t(); g = 0.3;
     zt = h + t;
     // Auflagerippen an den Enden (dort liegen keine Loetpunkte der Pinreihen)
@@ -253,15 +309,23 @@ module sp_pcb_clip(l, w, t = 1.6, h = 2) {
     translate([l / 2 + g, -w / 4, 0]) cube([1.5, w / 2, zt + 1]);
 }
 
-// Ferritstab (Durchmesser d, Laenge l), zwei offene Ringe zum Einklipsen, Achse entlang x
-module sp_rod_clip(d = 10, l = 60, h = 2) {
+// Ferritantenne (Durchmesser d an der dicksten Stelle inkl. Spule, Laenge l), Achse entlang x.
+// Lokale Koordinaten: z = 0 ist die AUSSENSEITE des Deckels. Der Stab liegt in einer Mulde im Deckel
+// (Boden z0 = 1 mm), so traegt er im Elektronikraum nur d + z0 - sp_cover_t() auf.
+// sp_rod_clip: zwei Halbringe (reichen 0,3 d ueber die Achse, Stab wird eingedrueckt)
+// sp_rod_cut:  Mulde, im Deckel per difference() abziehen
+module sp_rod_clip(d = 10, l = 60, z0 = 1) {
+    za = z0 + d / 2;
     for (x = [-l / 2 + 8, l / 2 - 8]) translate([x, 0, 0]) difference() {
         union() {
-            translate([-3, -(d / 2 + 2), 0]) cube([6, d + 4, h + d / 2]);
-            translate([-3, 0, h + d / 2]) rotate([0, 90, 0]) cylinder(d = d + 4, h = 6, $fn = 48);
+            translate([-3, -(d / 2 + 2), 0]) cube([6, d + 4, za]);
+            translate([-3, 0, za]) rotate([0, 90, 0]) cylinder(d = d + 4, h = 6, $fn = 48);
         }
-        translate([-4, 0, h + d / 2]) rotate([0, 90, 0]) cylinder(d = d + 0.3, h = 8, $fn = 48);
-        // Oeffnung oben (ca. 100 Grad), Stab wird eingedrueckt
-        translate([-4, -d * 0.38, h + d / 2 + d * 0.3]) cube([8, d * 0.76, d]);
+        translate([-4, 0, za]) rotate([0, 90, 0]) cylinder(d = d + 0.3, h = 8, $fn = 48);
+        translate([-4, -d, za + 0.3 * d]) cube([8, 2 * d, d]);
     }
+}
+module sp_rod_cut(d = 10, l = 60, z0 = 1) {
+    translate([-l / 2 - 0.5, -(d + 0.4) / 2, z0]) cube([l + 1, d + 0.4, sp_cover_t()]);
+    translate([-4 - l / 2 + 8, 0, z0 + d / 2]) rotate([0, 90, 0]) cylinder(d = d + 0.3, h = l - 8, $fn = 48);
 }

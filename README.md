@@ -77,7 +77,16 @@ Firmware begrenzen. Bei mehreren Panels jedes Panel bzw. jedes Stück an `5V`/`G
 
 `mechanik/snap_panel.scad` enthält Module für Wort-Anzeigen mit diesem Panel:
 Front mit Buchstaben und Lichtkammern (20-mm-Raster), Schraubdome für die Zellen, Rückdeckel zum
-Einklipsen, Halter für Arduino Nano (ohne Stiftleisten), kleine Platinen und Ferritantennen.
+Einklipsen, Halter für Arduino Nano (ohne Stiftleisten), kleine Platinen, Ferritantennen und eine
+USB-C-Buchsenplatine.
+
+- **Flach:** Lichtkammern 12 mm, Elektronikraum frei wählbar (`cav`, Standard 11 mm). Mit Nano ohne
+  Stiftleisten reichen 8–9 mm, eine Ferritantenne liegt in einer Mulde im Deckel. Gesamttiefe ca. 27–30 mm.
+- **Clips:** waagerechte Federzungen im Deckelrand (federn in der Deckelebene), Haken mit flacher
+  Schräge: halten sicher und lassen sich unten mittig mit einem Schraubendreher abhebeln.
+- **Aufhängung wie beim Bilderrahmen:** drei Öffnungen in Butternut-Form im Deckel (links, Mitte,
+  rechts). Unten rund für den Kopf, darüber ein langer Hals. An einem Nagel/einer Schraube in der Mitte oder
+  an zwei links/rechts aufhängen. Kopf ≤ 9 mm, Schraube/Nagel ca. 4–5 mm aus der Wand stehen lassen.
 
 ```openscad
 use <ws2812b-snap-panel/mechanik/snap_panel.scad>
