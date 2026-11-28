@@ -8,17 +8,16 @@
 //
 // Teile:
 //   sp_front(...)        Rahmen + Front mit Buchstaben + Lichtkammern + Schraubdome fuer die Platinen
-//   sp_front_white(...)  weisser Teil der Front (Diffusor, im Modus "schwarz" auch die Buchstaben)
+//   sp_front_clear(...)  transparenter Teil: Buchstabenflaechen, 3 Layer dick, vorne in der Front
 //   sp_cover(...)        Rueckdeckel zum Einklipsen, Aufhaengungen, USB-C, children() = Halter innen
 //   sp_nano_holder()     Halter Arduino Nano ohne Stiftleisten (Clip)
 //   sp_pcb_clip(l, w, t) Halter fuer kleine Platinen (Clip an den Laengsseiten)
 //   sp_rod_clip(d, l)    Halter fuer Ferritantennen (mit sp_rod_cut: Mulde im Deckel)
 //
-// Druck: Front mit der Sichtseite nach unten. Alle Ueberhaenge sind auf 45 Grad angeschraegt.
-//   face = "schwarz": schwarze Front mit weissen Buchstaben -> Mehrfarbdruck (AMS/MMU), zwei STLs
-//                     (sp_front schwarz, sp_front_white weiss) als ein Objekt laden.
-//   face = "weiss":   weisse Frontschicht, dahinter schwarze Maske -> ein Filamentwechsel
-//                     nach sp_diff_t() (Standard 0,6 mm).
+// Druck: Front mit der Sichtseite nach unten, zweifarbig in einem Stueck (z. B. Bambu Lab mit AMS):
+//   sp_front schwarz, sp_front_clear transparent. Beide STLs zusammen laden ("als ein Objekt mit
+//   mehreren Teilen"). Die transparente Schicht entsteht in den ersten Layern (sp_skin_t = 3 x 0,2 mm).
+//   Alle Ueberhaenge sind auf 45 Grad angeschraegt.
 
 // ---------------- feste Masse der Platine ----------------
 function sp_pitch() = 20;
@@ -30,9 +29,9 @@ function sp_holes() = [[6.5, 6.5], [-6.5, -6.5]];
 // ---------------- Standardwerte ----------------
 function sp_wall() = 4;          // Aussenwand
 function sp_fit() = 0.5;         // Luft zwischen Platinen und Rahmen (je Seite)
-function sp_mask_t() = 1.6;      // schwarze Maske mit Buchstaben
-function sp_diff_t() = 0.6;      // weisser Diffusor
-function sp_front_t() = sp_mask_t() + sp_diff_t();
+function sp_front_t() = 2.0;     // schwarze Frontplatte, Buchstaben ganz durchgeschnitten
+function sp_skin_t() = 0.6;      // transparente Buchstabenschicht vorne (3 Layer a 0,2 mm; 0,4 = 2 Layer)
+function sp_weight() = 0.35;     // Schrift je Seite aufdicken (mm), dickere Striche als Liberation Sans Bold
 function sp_cover_t() = 3;       // Rueckdeckel
 function sp_cavity() = 11;       // Raum fuer Elektronik zwischen Deckel und LED-Platine (Nano ohne Stiftleisten)
 function sp_chamber() = 12;      // Tiefe der Lichtkammern (LED bis Front; THT-LED 5 mm ist ca. 9 mm hoch)
@@ -69,19 +68,20 @@ module sp_rrect(size, r, h) {
 
 // ---------------- Buchstaben ----------------
 // letters: Liste von Strings, eine Zeile je Reihe. " " = leer, "*" = kleiner Punkt (Statusanzeige).
-module sp_letters_2d(letters, rows, cols, size = 12, font = "Liberation Sans:style=Bold") {
+module sp_letters_2d(letters, rows, cols, size = 12, font = "Liberation Sans:style=Bold", weight = sp_weight()) {
     for (r = [0:rows - 1], c = [0:cols - 1]) {
         ch = letters[r][c];
         if (ch != undef && ch != " ")
             translate(sp_cell(r, c, rows, cols))
                 if (ch == "*") circle(d = 3, $fn = 32);
-                else text(ch, size = (ch == "W" || ch == "M") ? size * 0.85 : size, font = font,
-                          halign = "center", valign = "center", $fn = 24);
+                else offset(r = weight, $fn = 16)
+                    text(ch, size = (ch == "W" || ch == "M") ? size * 0.85 : size, font = font,
+                         halign = "center", valign = "center", $fn = 24);
     }
 }
 
 // ---------------- Front ----------------
-module sp_front(letters, rows, cols, face = "schwarz", size = 12, cav = sp_cavity(), ch = sp_chamber(),
+module sp_front(letters, rows, cols, size = 12, cav = sp_cavity(), ch = sp_chamber(),
                 posts = "eins", ldr = [0, 0], usbc_x = undef) {
     i = sp_inner(rows, cols); o = sp_outer(rows, cols);
     H = sp_height(cav, ch);
@@ -97,8 +97,8 @@ module sp_front(letters, rows, cols, face = "schwarz", size = 12, cav = sp_cavit
             sp_posts(rows, cols, zp, posts, ch = zf - zp);
             sp_cover_stops(i, cav);
         }
-        // weisse Bereiche ausschneiden (werden von sp_front_white gefuellt)
-        sp_white_body(letters, rows, cols, face, size, H, i, o, true);
+        // Buchstaben ganz durch die Front (auch Innenflaechen wie bei O/A frei, ohne Stege)
+        translate([0, 0, zf - 0.01]) linear_extrude(sp_front_t() + 0.02) sp_letters_2d(letters, rows, cols, size);
         // Clip-Nuten in der Rahmenwand
         for (p = sp_clip_pos(rows, cols))
             translate([p[0], p[1], sp_clip_z()]) rotate(p[2])
@@ -115,25 +115,12 @@ module sp_front(letters, rows, cols, face = "schwarz", size = 12, cav = sp_cavit
     }
 }
 
-module sp_front_white(letters, rows, cols, face = "schwarz", size = 12, cav = sp_cavity(), ch = sp_chamber()) {
-    sp_white_body(letters, rows, cols, face, size, sp_height(cav, ch), sp_inner(rows, cols), sp_outer(rows, cols), false);
-}
-
-// weisser Teil: Diffusor (+ Buchstaben bei face = "schwarz"). cut = true: als Ausschnitt mit Uebermass
-module sp_white_body(letters, rows, cols, face, size, H, i, o, cut) {
-    e = cut ? 0.01 : 0;
-    if (face == "schwarz") {
-        // Buchstaben durch die Maske, dahinter der Diffusor ueber die ganze Innenflaeche
-        translate([0, 0, H - sp_mask_t() - e]) linear_extrude(sp_mask_t() + 2 * e + (cut ? 1 : 0))
-            sp_letters_2d(letters, rows, cols, size);
-        translate([0, 0, H - sp_front_t() - e]) linear_extrude(sp_diff_t() + 2 * e)
-            square(i, center = true);
-    } else {
-        // weisse Frontschicht ganz vorne, Buchstaben als Loecher in der schwarzen Maske dahinter
-        translate([0, 0, H - sp_diff_t() - e]) sp_rrect(o, 3, sp_diff_t() + 2 * e + (cut ? 1 : 0));
-        if (cut) translate([0, 0, H - sp_front_t() - e]) linear_extrude(sp_mask_t() + 2 * e)
-            sp_letters_2d(letters, rows, cols, size);
-    }
+// transparenter Teil: nur die Buchstabenflaechen, sp_skin_t() dick, vorne buendig mit der Sichtseite.
+// Dahinter ist der Buchstabe offen bis zur LED. Innenflaechen (z. B. im O) sind seitlich mit dieser
+// Schicht verschmolzen und brauchen deshalb keine Stege.
+module sp_front_clear(letters, rows, cols, size = 12, cav = sp_cavity(), ch = sp_chamber()) {
+    translate([0, 0, sp_height(cav, ch) - sp_skin_t()]) linear_extrude(sp_skin_t())
+        sp_letters_2d(letters, rows, cols, size);
 }
 
 // Kammerwaende auf den Zellgrenzen

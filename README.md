@@ -91,7 +91,8 @@ USB-C-Buchsenplatine.
 ```openscad
 use <ws2812b-snap-panel/mechanik/snap_panel.scad>
 letters = ["ESxIST", ...];
-sp_front(letters, rows = 11, cols = 11, face = "schwarz");
+sp_front(letters, rows = 11, cols = 11);          // schwarz
+sp_front_clear(letters, rows = 11, cols = 11);    // transparent, Buchstaben 3 Layer
 ```
 
 Benutzt z. B. von der Wortuhr und dem Wort-Thermometer (als Git-Submodul eingebunden).
