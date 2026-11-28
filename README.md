@@ -26,6 +26,8 @@ also vor dem Bestellen mit dem Datenblatt vergleichen. Die Beine dürfen leicht 
 - **Oberseite:** LED, 100 nF, Daten `DI → DO` und +5 V
 - **Unterseite:** durchgehende GND-Fläche
 - **Lötpunkte** je Zelle (durchkontaktiert, Ø 0,9 mm, Draht von unten durchstecken): `DI`, `DO`, `5V`, `GND`
+- **2 Lötbrücken** je Zelle auf der Oberseite, neben `DO`: eine mit Pfeil **nach oben**, eine mit Pfeil
+  **nach unten** (zwei Pads mit 0,3 mm Abstand, ohne Lotpaste)
 - **2 Befestigungslöcher** für M2-Kunststoffschrauben (2,2 × 6,5), in jeder Zelle oben rechts und unten links.
   Bei einer gedrehten Zelle liegen sie wieder an denselben Stellen.
 - Alle Bauteile (`D7`, `C7 100nF`), Lötpunkte und die Datenrichtung (Pfeil) sind oben **und** unten beschriftet.
@@ -37,8 +39,13 @@ Reihe 1, 3, 5 laufen nach **rechts**, Reihe 2 und 4 nach **links**. Eine Zelle e
 180° gedrehte Zelle einer Rechtsreihe. Daraus folgt:
 
 - **Innerhalb einer Reihe** sind die Daten über die Stege verbunden.
-- **Zwischen den Reihen** gibt es **keine** Datenverbindung. Am Reihenende `DO` mit `DI` der nächsten Reihe
-  verbinden (kurzer Draht). Wo das Panel gebrochen wird, ist vorher ja nicht bekannt.
+- **Zwischen den Reihen** sind die Daten zunächst **offen**, denn wo das Panel gebrochen wird, ist vorher nicht
+  bekannt. Am Reihenende schließt man die **Lötbrücke** mit einem Tropfen Lötzinn, der Pfeil zeigt zur
+  nächsten Reihe. Die Brücke verbindet `DO` dieser LED mit `DI` der LED darüber bzw. darunter (die liegt wegen
+  des Zickzacks auf derselben Seite). So wird ein zurechtgebrochenes Stück **ohne Drähte** zur Schlangenlinie.
+  Nur die Brücke am Reihenende schließen. In der Mitte einer Reihe würde sie zwei Ausgänge auf einen
+  Eingang legen.
+- Drähte braucht man nur noch zwischen getrennten Stücken (z. B. von Panel zu Panel).
 - **5 V und GND** sind auch zwischen den Reihen verbunden. Ein ganzes Panel braucht nur eine Einspeisung.
 - Wird ein Panel (oder ein Stück) **um 180° gedreht** eingebaut, passt es wieder ins Zickzack. So lassen sich
   Anzeigen mit ungerader Reihenzahl aus mehreren Panels zusammensetzen.
@@ -50,7 +57,8 @@ Zwischen den Zellen liegen 1,2 mm breite Frässchlitze. Pro Zellkante bleibt nur
 gerade breit genug für die Leiterbahnen:
 
 - senkrechte Kanten: **1,85 mm** (Daten + 5 V oben, GND unten)
-- waagerechte Kanten: **1,5 mm** (5 V oben, GND unten)
+- waagerechte Kanten: **1,55 mm**: oben 5 V + Leitung nach unten, unten GND + Leitung nach oben.
+  Die beiden Brücken-Leitungen liegen übereinander, so sind es je Lage nur zwei Bahnen.
 
 Zum Brechen das Panel an der Linie über eine Tischkante legen und abknicken, oder die Stege mit einem
 Seitenschneider durchtrennen. Danach ggf. den Grat mit einer Feile glätten. **Erst brechen, dann bestücken**

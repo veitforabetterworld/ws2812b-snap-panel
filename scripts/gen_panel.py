@@ -15,7 +15,11 @@
 #   - Unterseite: GND-Flaeche ueber die ganze Platine.
 #   - Zwischen den Zellen: Fraesschlitze. Je Zellkante bleibt nur EIN schmaler Steg stehen,
 #     gerade breit genug fuer die Leiterbahnen (Daten + 5V oben, GND unten).
-#     Zwischen zwei Reihen gibt es KEINE Datenverbindung (wird von Hand verdrahtet).
+#   - Loetbruecken zur Nachbarreihe: auf der DO-Seite jeder LED je eine Bruecke nach oben und nach unten
+#     (zwei Pads, 0,3 mm Abstand, mit Loetzinn verbinden) mit Pfeil. Sie verbinden DO dieser LED mit DI
+#     der LED darueber bzw. darunter (die liegt wegen des Zickzacks auf derselben Seite). So wird ein
+#     zurechtgebrochenes Stueck ohne Draehte zur Schlangenlinie verbunden. Leitung nach unten auf der
+#     Oberseite, nach oben auf der Unterseite -> je Steg und Lage hoechstens zwei Bahnen.
 #   - Jede Zelle hat 4 Loetpunkte (DI, DO, 5V, GND) und 2 Befestigungsloecher fuer M2.
 #   - Beschriftung oben und unten: Bauteile mit Wert, Loetpunkte, Pins der THT-LED, Datenrichtung.
 import os, sys
@@ -27,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/')
 PRJ = os.path.dirname(HERE)
 BASE = 'ws2812b-snap-panel'
 NAME = f'{BASE}-{VARIANT}'
-VERSION = 'v1.1'
+VERSION = 'v2.0'
 KICAD = os.path.normpath(os.environ.get('KICAD_SHARE') or
                          os.path.join(os.path.dirname(sys.executable), '..', 'share', 'kicad')).replace('\\', '/')
 
@@ -56,7 +60,8 @@ COMMON_TRACKS = [
     ('V', W_TAB, [(HALF, YT), (8.6, YT)]),                     # 5V vom Steg rechts
     ('V', W_TAB, [(8.6, YT), (5.75, 3.5)]),
     ('V', W_PWR, [(-3.2, 6.8), (-3.2, 3.5)]),                  # Loetpunkt 5V
-    ('V', W_PWR, [(0, 3.5), (0, 9.3)]),                        # 5V zur Zelle darunter
+    ('V', W_PWR, [(0, 3.5), (0, 7.5)]),                        # 5V zur Zelle darunter
+    ('V', W_TAB, [(0, 7.5), (0, 9.3)]),                        # schmal: Datenleitungen daneben
     ('V', W_TAB, [(0, 9.3), (0, HALF)]),
     ('V', W_TAB, [(0, -HALF), (0, -9.3)]),                     # 5V von der Zelle darueber
 ]
@@ -68,14 +73,15 @@ if VARIANT == 'smd':
         ('DI', W_SIG, [(-6.5, 0), (-4.1, 0), (-2.45, 1.65)]),          # -> DIN
         ('DO', W_SIG, [(2.45, -1.65), (4.1, 0), (6.5, 0)]),            # DOUT ->
         ('V', 0.6, [(2.45, 1.65), (2.45, 3.5)]),                       # VDD
-        ('V', W_PWR, [(0, -9.3), (0, -6.5)]),
+        ('V', W_TAB, [(0, -9.3), (0, -6.5)]),
         ('V', W_LOC, [(0, -6.5), (0.775, -5.725), (0.775, -4.0)]),     # -> Kondensator
         ('G', W_LOC, [(-0.775, -4.0), (-2.45, -4.0), (-2.45, -1.65)]), # Kondensator -> VSS
     ]
     BRIDGE_X, BRIDGE_Y = 0.0, -6.5
     VDD_X = 2.45
     VIAS = [('G', (-2.45, -3.0))]
-    LABELS_TOP = [('D#', (4.7, -3.4)), ('C# 100nF', (-3.9, -5.4))]
+    LABELS_TOP = [('D#', (3.9, -4.5)), ('C# 100nF', (-3.9, -5.4))]
+    DI_UP = [(-6.5, 0), (-6.5, -2.7), (-1.6, -7.6), (-0.6, -8.6), (-0.6, -HALF)]
 else:
     # 4 Pins in einer Reihe (Abstand 2,16 mm): 1 DIN, 2 VDD, 3 GND, 4 DOUT (PL9823-F5 / WS2812D-F5).
     # Flache Seite der LED = Pin 1 (DIN). Pins sind auf beiden Seiten beschriftet.
@@ -86,14 +92,16 @@ else:
         ('DI', W_SIG, [(-6.5, 0), (-3.2385, 0)]),
         ('DO', W_SIG, [(3.2385, 0), (6.5, 0)]),
         ('V', 0.6, [(-1.0795, 0), (-1.0795, 3.5)]),                   # VDD
-        ('V', W_PWR, [(0, -9.3), (0, -7.6), (-3.27, -7.6), (-4.87, -6.0)]),
+        ('V', W_TAB, [(0, -9.3), (0, -7.6)]),
+        ('V', W_PWR, [(0, -7.6), (-3.27, -7.6), (-4.87, -6.0)]),
         ('V', W_LOC, [(-4.87, -6.0), (-3.0, -4.5)]),                  # -> Kondensator
     ]
     BRIDGE_X, BRIDGE_Y = -4.87, -6.0
     VDD_X = -1.0795
     VIAS = []
-    LABELS_TOP = [('D#', (4.9, -3.6)), ('C# 100nF', (-1.75, -6.3))]
+    LABELS_TOP = [('D#', (4.1, -4.6)), ('C# 100nF', (-1.75, -6.3))]
     PIN_LABELS = [('DI', -3.2385), ('+', -1.0795), ('G', 1.0795), ('DO', 3.2385)]
+    DI_UP = [(-6.5, 0), (-6.5, -7.0), (-5.1, -8.4), (-0.6, -8.4), (-0.6, -HALF)]
 # 5V-Schiene (y = 3,5), an allen Abzweigen geteilt, damit Stummel am Panelrand entfernt werden koennen
 _xs = sorted({-5.75, -3.2, 0.0, 5.75, BRIDGE_X, VDD_X})
 TOP_TRACKS += [('V', W_PWR, [(a, 3.5), (b, 3.5)]) for a, b in zip(_xs, _xs[1:])]
@@ -102,14 +110,74 @@ TOP_TRACKS += [('V', W_PWR, [(a, 3.5), (b, 3.5)]) for a, b in zip(_xs, _xs[1:])]
 BOTTOM_TRACKS = [('V', W_PWR, [(BRIDGE_X, BRIDGE_Y), (BRIDGE_X, 3.5)])]
 VIAS += [('V', (BRIDGE_X, BRIDGE_Y)), ('V', (BRIDGE_X, 3.5))]
 PADS = [('DI', 'DI', (-6.5, 0)), ('DO', 'DO', (6.5, 0)), ('5V', 'V', (-3.2, 6.8)), ('GND', 'G', (3.2, 6.8))]
-PAD_LABELS = [('DI', (-6.5, -2.0)), ('DO', (6.5, -2.0)), ('5V', (-3.2, 8.6)), ('GND', (3.2, 8.6))]
+PAD_LABELS = [('DI', (-8.3, -1.3)), ('DO', (8.3, -1.3)), ('5V', (-3.2, 8.6)), ('GND', (3.2, 8.6))]
+
+# ---------------- Loetbruecken zur Nachbarreihe ----------------
+# Je LED auf der DO-Seite eine Bruecke zur Zellkante oben und eine zur Zellkante unten (Vorlage; in ungeraden,
+# gedrehten Reihen ist 'up' physisch unten). Ueber jeden waagerechten Steg laufen zwei Datenleitungen
+# uebereinander an derselben Stelle (x = +/-0,6):
+#   Oberseite:  Leitung nach UNTEN (DO der oberen LED -> DI der unteren), daneben 5V
+#   Unterseite: Leitung nach OBEN  (DO der unteren LED -> DI der oberen), daneben GND
+# Darum je Lage hoechstens zwei Bahnen auf dem Steg. Unter geraden Reihen liegen die Leitungen rechts
+# (x = +0,6), unter ungeraden links (x = -0,6), jeweils auf der Seite, wo DO und DI der beiden Zellen liegen.
+# Die Unterseiten-Leitungen naehern sich dem Steg von der Seite, auf der kein GND liegt, damit die GND-Flaeche
+# auf dem Steg mit der Zelle verbunden bleibt.
+LX = 0.6
+JP_UP = [(6.5, -2.2), (6.5, -3.5)]          # Pad 1 (DO), Pad 2 (zur Zelle an der Vorlagen-Oberkante)
+JP_DN = [(6.5, 5.3), (6.5, 6.6)]            # Pad 1 (DO), Pad 2 (zur Zelle an der Vorlagen-Unterkante)
+JP_PAD = (1.5, 1.0)                         # Pad Breite x Hoehe, Abstand 0,3 mm
+VY = 4.25                                   # Durchkontaktierung unter der 5V-Schiene hindurch
+W_LTAB = 0.2                                # Datenleitung ueber den waagerechten Steg
+F, B = 'F', 'B'
+# (Netz, Richtung, Lage, Breite, Punkte); Netz LU/LD = DI der Nachbarzelle oben/unten
+LINKS = {
+    0: [   # gerade Reihe (laeuft nach rechts)
+        # oben: DI-Abzweig oben (Leitung nach unten aus der Reihe darueber), DO -> Bruecke -> Unterseite
+        ('DO', 'up', F, W_SIG, [(6.5, 0), JP_UP[0]]),
+        ('LU', 'up', F, W_SIG, [JP_UP[1], (4.6, -5.4)]),
+        ('LU', 'up', B, W_SIG, [(4.6, -5.4), (4.6, -6.8), (3.3, -8.1), (-1.6, -8.1), (-LX, -8.8)]),
+        ('LU', 'up', B, W_LTAB, [(-LX, -8.8), (-LX, -HALF)]),
+        ('DI', 'up', F, W_SIG, DI_UP[:-1]),
+        ('DI', 'up', F, W_LTAB, DI_UP[-2:]),
+        # unten: DO -> Bruecke -> Oberseite (nach unten), DI-Abzweig auf der Unterseite
+        ('DO', 'dn', B, W_SIG, [(6.5, 0), (6.5, VY)]),
+        ('DO', 'dn', F, W_SIG, [(6.5, VY), JP_DN[0]]),
+        ('LD', 'dn', F, W_SIG, [JP_DN[1], (6.5, 7.6), (5.3, 8.8), (LX, 8.8)]),
+        ('LD', 'dn', F, W_LTAB, [(LX, 8.8), (LX, HALF)]),
+        ('DI', 'dn', B, W_SIG, [(-6.5, 0), (-6.5, 3.6), (-5.1, 5.0), (1.6, 5.0), (1.6, 8.0), (LX, 8.8)]),
+        ('DI', 'dn', B, W_LTAB, [(LX, 8.8), (LX, HALF)]),
+    ],
+    1: [   # ungerade Reihe (gedreht, laeuft nach links); Vorlage 'dn' = physisch oben
+        # Vorlagen-Unterkante: DI-Abzweig oben (Leitung nach unten), DO -> Bruecke -> Unterseite (nach oben)
+        ('DI', 'dn', B, W_SIG, [(-6.5, 0), (-6.5, VY)]),
+        ('DI', 'dn', F, W_SIG, [(-6.5, VY), (-4.75, 6.0), (-4.75, 8.8), (-LX, 8.8)]),
+        ('DI', 'dn', F, W_LTAB, [(-LX, 8.8), (-LX, HALF)]),
+        ('DO', 'dn', B, W_SIG, [(6.5, 0), (6.5, VY)]),
+        ('DO', 'dn', F, W_SIG, [(6.5, VY), JP_DN[0]]),
+        ('LD', 'dn', F, W_SIG, [JP_DN[1], (5.2, 7.2)]),
+        ('LD', 'dn', B, W_SIG, [(5.2, 7.2), (5.2, 5.0), (-1.6, 5.0), (-1.6, 8.0), (-LX, 8.8)]),
+        ('LD', 'dn', B, W_LTAB, [(-LX, 8.8), (-LX, HALF)]),
+        # Vorlagen-Oberkante (physisch unten): DO -> Bruecke -> Oberseite, DI-Abzweig auf der Unterseite
+        ('DO', 'up', F, W_SIG, [(6.5, 0), JP_UP[0]]),
+        ('LU', 'up', F, W_SIG, [JP_UP[1], (4.6, -5.4), (4.6, -6.8), (LX, -8.8)]),
+        ('LU', 'up', F, W_LTAB, [(LX, -8.8), (LX, -HALF)]),
+        ('DI', 'up', B, W_SIG, [(-6.5, 0), (-6.5, -6.6), (-5.5, -7.6), (1.6, -7.6), (LX, -8.6)]),
+        ('DI', 'up', B, W_LTAB, [(LX, -8.6), (LX, -HALF)]),
+    ],
+}
+LINK_VIAS = {
+    0: [('LU', 'up', (4.6, -5.4)), ('DO', 'dn', (6.5, VY))],
+    1: [('DI', 'dn', (-6.5, VY)), ('DO', 'dn', (6.5, VY)), ('LD', 'dn', (5.2, 7.2))],
+}
+
 HOLES = [(6.5, -6.5), (-6.5, 6.5)]   # bei 180 Grad Drehung auf sich selbst abgebildet
 
 # Stege (Start, Ende) entlang der Zellkante: so schmal wie moeglich, nur fuer die Leiterbahnen.
 #   senkrechte Kanten: Daten (y = 0, 0,3 mm) + 5V (y = 0,65, 0,5 mm), GND unten -> 1,85 mm
-#   waagerechte Kanten: 5V (x = 0, 0,5 mm), GND unten -> 1,5 mm (symmetrisch, passt auch gedreht)
+#   waagerechte Kanten: oben 5V (x = 0, 0,5 mm) + Daten (0,2 mm), unten GND + Daten -> 1,55 mm.
+#   Unter geraden Reihen liegen die Daten bei x = +0,6 (Steg rechts der Mitte), unter ungeraden bei -0,6.
 TABS_V = [(-0.6, 1.25)]
-TABS_H = [(-0.75, 0.75)]
+TABS_H = {0: [(-0.55, 1.0)], 1: [(-1.0, 0.55)]}   # nach Paritaet der Reihe ueber dem Steg
 
 # ---------------- Board ----------------
 board = pcbnew.BOARD()
@@ -190,6 +258,21 @@ def make_pad(fp, num, pos, kind):
     p.SetPosition(V(*pos))
     return p
 
+def smd_pad(fp, num, pos, size):
+    p = pcbnew.PAD(fp)
+    p.SetNumber(num)
+    p.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
+    p.SetShape(pcbnew.PAD_SHAPE_ROUNDRECT)
+    p.SetRoundRectRadiusRatio(0.25)
+    p.SetSize(pcbnew.VECTOR2I(mm(size[0]), mm(size[1])))
+    ls = pcbnew.LSET()
+    ls.AddLayer(pcbnew.F_Cu)
+    ls.AddLayer(pcbnew.F_Mask)          # ohne Lotpaste: die Bruecke wird von Hand geschlossen
+    p.SetLayerSet(ls)
+    fp.Add(p)
+    p.SetPosition(V(*pos))
+    return p
+
 def board_only(fp):
     fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM
                      | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
@@ -221,6 +304,14 @@ def arrow(T, odd, layer):
     silk_line(b, (b[0] - s * 0.8, b[1] - 0.6), layer)
     silk_line(b, (b[0] - s * 0.8, b[1] + 0.6), layer)
 
+def jp_arrow(T, y0, y1):
+    """Pfeil neben einer Loetbruecke (Vorlagenkoordinaten, Spitze bei y1), wird mit der Zelle gedreht."""
+    x = 8.2
+    d = 1 if y1 > y0 else -1
+    silk_line(T((x, y0)), T((x, y1)), pcbnew.F_SilkS)
+    silk_line(T((x, y1)), T((x - 0.55, y1 - d * 0.7)), pcbnew.F_SilkS)
+    silk_line(T((x, y1)), T((x + 0.55, y1 - d * 0.7)), pcbnew.F_SilkS)
+
 n = 0
 for r in range(N):
     for c in range(N):
@@ -228,6 +319,27 @@ for r in range(N):
         T = tf(r, c)
         nm = cell_nets(r, c)
         odd = r % 2
+        # Nachbar an der Vorlagen-Oberkante / -Unterkante (ungerade Reihen sind gedreht)
+        rt, rb = (r - 1, r + 1) if not odd else (r + 1, r - 1)
+        has = {'up': 0 <= rt < N, 'dn': 0 <= rb < N}
+        if has['up']:
+            nm['LU'] = cell_nets(rt, c)['DI']
+        if has['dn']:
+            nm['LD'] = cell_nets(rb, c)['DI']
+        # Loetbruecken
+        for d, pads in (('up', JP_UP), ('dn', JP_DN)):
+            if not has[d]:
+                continue
+            jp = pcbnew.FOOTPRINT(board)
+            jp.SetReference(f'JP{n}{"o" if (d == "up") != bool(odd) else "u"}'); jp.SetValue('Bruecke')
+            jp.SetFPID(pcbnew.LIB_ID(BASE, 'Loetbruecke'))
+            board.Add(jp)
+            jp.SetPosition(V(*T(((pads[0][0] + pads[1][0]) / 2, (pads[0][1] + pads[1][1]) / 2))))
+            smd_pad(jp, '1', T(pads[0]), JP_PAD).SetNet(net(nm['DO']))
+            smd_pad(jp, '2', T(pads[1]), JP_PAD).SetNet(net(nm['LU' if d == 'up' else 'LD']))
+            board_only(jp)
+            y0, y1 = (pads[0][1] + 0.2, pads[1][1] - 0.9) if d == 'up' else (pads[0][1] - 0.5, pads[1][1] + 0.6)
+            jp_arrow(T, y0, y1)
         # LED
         lib, fpn, pos, rot, val, pins = LED
         led = lib_fp(lib, fpn)
@@ -258,7 +370,8 @@ for r in range(N):
             make_pad(z, '', T(pos), MH_D)
         board_only(z)
         # Leiterbahnen + Durchkontaktierungen
-        anchors = {p for _, _, p in PADS} | {p for _, p in VIAS}
+        anchors = {p for _, _, p in PADS} | {p for _, p in VIAS} | set(JP_UP) | set(JP_DN) | \
+                  {p for _, d, p in LINK_VIAS[odd] if has[d]}
         sg_ = 1 if not odd else -1
         cx_, cy_ = HALF + c * PITCH, HALF + r * PITCH
         for pd in list(led.Pads()) + list(cap.Pads()):   # Pad-Mitten in Zellkoordinaten
@@ -266,6 +379,7 @@ for r in range(N):
             anchors.add((round(sg_ * (pcbnew.ToMM(q.x) - OX - cx_), 4), round(sg_ * (pcbnew.ToMM(q.y) - OY - cy_), 4)))
         anchors = {(round(x, 4), round(y, 4)) for x, y in anchors}
         segs = [(key, w, pts) for key, w, pts in TOP_TRACKS if not on_edge([T(p) for p in pts])]
+        segs += [(key, w, pts) for key, d, lay, w, pts in LINKS[odd] if has[d] and lay == F]
         while True:   # Abschnitte mit offenem Ende entfernen (am Panelrand abgeschnittene Zweige)
             ends = {}
             for _, _, pts in segs:
@@ -287,8 +401,14 @@ for r in range(N):
             add_track(nm[key], w, [T(p) for p in pts], pcbnew.F_Cu)
         for key, w, pts in BOTTOM_TRACKS:
             add_track(nm[key], w, [T(p) for p in pts], pcbnew.B_Cu)
+        for key, d, lay, w, pts in LINKS[odd]:
+            if has[d] and lay == B:
+                add_track(nm[key], w, [T(p) for p in pts], pcbnew.B_Cu)
         for key, pos in VIAS:
             add_via(nm[key], T(pos))
+        for key, d, pos in LINK_VIAS[odd]:
+            if has[d]:
+                add_via(nm[key], T(pos))
         # Beschriftung: Loetpunkte und Datenrichtung auf beiden Seiten, Bauteile oben
         for layer in (pcbnew.F_SilkS, pcbnew.B_SilkS):
             for s, pos in PAD_LABELS:
@@ -338,7 +458,7 @@ for k in range(1, N):
     y = k * PITCH
     for c in range(N):
         cx = HALF + c * PITCH
-        for a, b in cut_intervals(TABS_H):
+        for a, b in cut_intervals(TABS_H[(k - 1) % 2]):
             cuts.BooleanAdd(rect_poly(cx + a - ext(a), y - SLOT / 2, cx + b + ext(b), y + SLOT / 2))
 
 outline = rect_poly(0, 0, SIZE, SIZE)
@@ -385,7 +505,9 @@ ds.m_CopperEdgeClearance = mm(0.3)
 ds.m_ViasMinSize = mm(0.6)
 ds.m_MinThroughDrill = mm(0.3)
 
+board.BuildConnectivity()
 pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+board.BuildConnectivity()
 
 os.makedirs(f'{PRJ}/kicad', exist_ok=True)
 out = f'{PRJ}/kicad/{NAME}.kicad_pcb'
