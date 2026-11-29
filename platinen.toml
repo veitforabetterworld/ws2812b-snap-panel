@@ -1,0 +1,12 @@
+# Platinen dieses Repos für pcb-fab-tools (python tools/kicad/pft.py …)
+# Beide Varianten sind Generator-Platinen: scripts/gen_panel.py ist die Quelle, die .kicad_pcb wird erzeugt.
+ausgabe = "build"
+
+[platinen.smd]
+pcb = "kicad/ws2812b-snap-panel-smd.kicad_pcb"
+erzeugen = ["scripts/gen_panel.py", "smd"]
+readme_bild = "bilder/smd-oben.png"
+
+[platinen.tht]
+pcb = "kicad/ws2812b-snap-panel-tht.kicad_pcb"
+erzeugen = ["scripts/gen_panel.py", "tht"]

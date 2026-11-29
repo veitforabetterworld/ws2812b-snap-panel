@@ -1,3 +1,9 @@
+# pcb-fab-tools: erzeugte Dateien (python tools/kicad/pft.py export|render)
+build/
+.pft-*
+# Generator-Platinen: Quelle ist scripts/gen_panel.py, die .kicad_pcb wird erzeugt (pft.py gen)
+kicad/*.kicad_pcb
+
 # KiCad: lokale Dateien
 *.lck
 *.kicad_prl

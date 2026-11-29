@@ -5,15 +5,13 @@ eigenen 20 × 20-mm-Zelle. Das Panel kann an jeder Zellgrenze auseinandergebroch
 4 × 4, 3 × 5, Streifen oder einzelne Zellen. Jedes Stück funktioniert für sich oder zusammen mit anderen.
 Gedacht für Wortuhren, Wort-Thermometer und andere Anzeigen mit Lichtkammern.
 
-| Oberseite SMD | Oberseite THT | Unterseite |
-|---|---|---|
-| ![SMD oben](bilder/smd-oben.png) | ![THT oben](bilder/tht-oben.png) | ![unten](bilder/tht-unten.png) |
+![SMD-Variante von oben](bilder/smd-oben.png)
 
 ## Zwei Varianten
 
 | Variante | LED | Kondensator | Löten |
 |---|---|---|---|
-| `smd` | WS2812B (5050) | 100 nF, 0603 | Bestückung durch JLCPCB (BOM/CPL liegen bei) oder Heißluft |
+| `smd` | WS2812B (5050) | 100 nF, 0603 | Bestückung durch JLCPCB (BOM/CPL aus `pft.py export`) oder Heißluft |
 | `tht` | 5-mm-LED mit Controller, 4 Beine: **PL9823-F5** oder **WS2812D-F5** | 100 nF Scheibenkondensator, RM 2,5 mm | normaler Lötkolben |
 
 **THT-Pinbelegung:** `DI + G DO` (1 DIN, 2 VDD, 3 GND, 4 DOUT), eckiges Pad und flache Seite der LED = **DI**.
@@ -66,11 +64,14 @@ Seitenschneider durchtrennen. Danach ggf. den Grat mit einer Feile glätten. **E
 
 ## Bestellen (JLCPCB)
 
-| Datei | Inhalt |
+Die Fertigungsdaten liegen nicht im Repo, sondern werden erzeugt (siehe [Neu erzeugen](#neu-erzeugen)):
+
+| Datei (`build/<variante>/`) | Inhalt |
 |---|---|
-| `fertigung/<variante>/ws2812b-snap-panel-<variante>_JLCPCB_Gerber.zip` | Gerber + Bohrdaten |
-| `fertigung/<variante>/BOM_JLCPCB.csv`, `CPL_JLCPCB.csv` | Stückliste und Bestückungsliste (SMD-Bestückung; LCSC-Nummern im Katalog wählen) |
-| `fertigung/<variante>/*.step` | 3D-Modell |
+| `ws2812b-snap-panel-<variante>-gerber.zip` | Gerber + Bohrdaten |
+| `…-bom.csv`, `…-cpl.csv` | JLCPCB-Stückliste und Bestückungsliste für Teile mit LCSC-Nummer (`[lcsc]` in `platinen.toml`) |
+| `…-handbestueckung.csv` | alle übrigen Teile |
+| `….step`, `…-oben.png`, `…-unten.png` | 3D-Modell und Ansichten |
 
 Einstellungen: 2 Lagen, FR-4, 1,6 mm, 100 × 100 mm. Die Schlitze sind normale Innenfräsungen. JLCPCB verlangt dafür keinen Aufpreis
 (keine „Panelisierung durch JLCPCB“ wählen, das Panel ist schon fertig). Bei SMD-Bestückung die Drehung der
@@ -107,11 +108,16 @@ Benutzt z. B. von der Wortuhr und dem Wort-Thermometer (als Git-Submodul eingebu
 
 ## Neu erzeugen
 
-Die Platinen werden vollständig von Skripten erzeugt (KiCad 10):
+Die Platinen werden vollständig von `scripts/gen_panel.py` erzeugt (KiCad 10), die `.kicad_pcb` liegt deshalb
+nicht im Repo. Prüfung und Fertigungsdaten übernimmt [pcb-fab-tools](https://github.com/veitforabetterworld/pcb-fab-tools)
+(Submodul `tools/kicad`, Konfiguration in `platinen.toml`):
 
-```powershell
-& "$env:LOCALAPPDATA\Programs\KiCad\10.0\bin\python.exe" scripts\gen_panel.py smd
-python scripts\export_jlcpcb.py          # erzeugt beide Varianten neu + Fertigungsdaten + DRC + Bilder
+```sh
+git submodule update --init
+python tools/kicad/pft.py gen            # kicad/ws2812b-snap-panel-{smd,tht}.kicad_pcb erzeugen (zum Öffnen in KiCad)
+python tools/kicad/pft.py export         # erzeugt neu, DRC, Fertigungsdaten nach build/smd und build/tht
+python tools/kicad/pft.py export smd     # nur eine Variante
+python tools/kicad/pft.py render         # README-Bild bilder/smd-oben.png
 ```
 
 ## Lizenz
