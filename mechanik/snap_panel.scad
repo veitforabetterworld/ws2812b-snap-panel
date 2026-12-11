@@ -286,10 +286,11 @@ module sp_pcb_clip(l, w, t = 1.6, h = 2) {
     for (s = [-1, 1]) {
         // Seitenwand
         translate([-l / 4, s > 0 ? w / 2 + g : -w / 2 - g - 1.6, 0]) cube([l / 2, 1.6, zt + 1.6]);
-        // Rastnase: unten flach (haelt die Platine), oben Einfuehrschraege
+        // Rastnase: unten flach (haelt die Platine), oben Einfuehrschraege.
+        // Reicht 0,1 mm in die Seitenwand, sonst beruehrt sie die Wand nur und wird ein loses Teil.
         hull() {
-            translate([-l / 4, s > 0 ? w / 2 + g - 0.8 : -w / 2 - g, zt + 0.15]) cube([l / 2, 0.8, 0.5]);
-            translate([-l / 4, s > 0 ? w / 2 + g - 0.01 : -w / 2 - g, zt + 1.5]) cube([l / 2, 0.01, 0.1]);
+            translate([-l / 4, s > 0 ? w / 2 + g - 0.8 : -w / 2 - g - 0.1, zt + 0.15]) cube([l / 2, 0.9, 0.5]);
+            translate([-l / 4, s > 0 ? w / 2 + g - 0.01 : -w / 2 - g - 0.1, zt + 1.5]) cube([l / 2, 0.11, 0.1]);
         }
     }
     // Endanschlag an einer Schmalseite
@@ -310,6 +311,8 @@ module sp_rod_clip(d = 10, l = 60, z0 = 1) {
         }
         translate([-4, 0, za]) rotate([0, 90, 0]) cylinder(d = d + 0.3, h = 8, $fn = 48);
         translate([-4, -d, za + 0.3 * d]) cube([8, 2 * d, d]);
+        // Halbring (Radius d/2 + 2 um za) wuerde sonst um 2 - z0 mm durch die Deckelaussenseite ragen
+        translate([-4, -d, -d]) cube([8, 2 * d, d]);
     }
 }
 module sp_rod_cut(d = 10, l = 60, z0 = 1) {
