@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/')
 PRJ = os.path.dirname(HERE)
 BASE = 'ws2812b-snap-panel'
 NAME = f'{BASE}-{VARIANT}'
-VERSION = 'v2.0'
+VERSION = 'v2.1'
 KICAD = os.path.normpath(os.environ.get('KICAD_SHARE') or
                          os.path.join(os.path.dirname(sys.executable), '..', 'share', 'kicad')).replace('\\', '/')
 
@@ -461,7 +461,11 @@ for k in range(1, N):
         for a, b in cut_intervals(TABS_H[(k - 1) % 2]):
             cuts.BooleanAdd(rect_poly(cx + a - ext(a), y - SLOT / 2, cx + b + ext(b), y + SLOT / 2))
 
-outline = rect_poly(0, 0, SIZE, SIZE)
+# Aussenrand: halber Schlitz (SLOT/2 eingerueckt, 98,8 x 98,8 mm). Damit hat jede Zelle dasselbe Mass
+# (18,8 mm), egal ob sie vom Rand oder aus der Mitte stammt, und die Kammerwaende des Gehaeuses
+# greifen auch zwischen zwei Platinenstuecken in einen 1,2-mm-Spalt.
+E = SLOT / 2
+outline = rect_poly(E, E, SIZE - E, SIZE - E)
 outline.BooleanSubtract(cuts)
 outline.Simplify()
 def poly_shape(chain):
@@ -488,7 +492,7 @@ zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
 zone.SetIsFilled(False)
 zo = zone.Outline()
 zo.NewOutline()
-for x, y in ((0, 0), (SIZE, 0), (SIZE, SIZE), (0, SIZE)):
+for x, y in ((E, E), (SIZE - E, E), (SIZE - E, SIZE - E), (E, SIZE - E)):
     zo.Append(mm(OX + x), mm(OY + y))
 board.Add(zone)
 

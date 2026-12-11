@@ -81,8 +81,11 @@ module sp_letters_2d(letters, rows, cols, size = 12, font = "Liberation Sans:sty
 }
 
 // ---------------- Front ----------------
+// fins:  true = Kammerwaende greifen an jeder Zellkante in den Fraesschlitz (sp_fins).
+// piece: optional Funktion (r, c) -> Kennung des Platinenstuecks; dann nur Rippen zwischen Zellen desselben
+//        Stuecks. undef = ueberall einheitlich.
 module sp_front(letters, rows, cols, size = 12, cav = sp_cavity(), ch = sp_chamber(),
-                posts = "eins", ldr = [0, 0], usbc_x = undef) {
+                posts = "eins", ldr = [0, 0], usbc_x = undef, fins = false, piece = undef) {
     i = sp_inner(rows, cols); o = sp_outer(rows, cols);
     H = sp_height(cav, ch);
     zp = sp_z_pcb_top(cav);
@@ -94,6 +97,7 @@ module sp_front(letters, rows, cols, size = 12, cav = sp_cavity(), ch = sp_chamb
                 translate([0, 0, -1]) linear_extrude(zf + 1) square(i, center = true);
             }
             sp_grid(rows, cols, zp, zf);
+            if (fins) sp_fins(rows, cols, zp, piece);
             sp_posts(rows, cols, zp, posts, ch = zf - zp);
         }
         // Buchstaben ganz durch die Front (auch Innenflaechen wie bei O/A frei, ohne Stege)
@@ -130,6 +134,36 @@ module sp_grid(rows, cols, zp, zf) {
     i = sp_inner(rows, cols);
     for (c = [1:cols - 1]) translate([(c - cols / 2) * p - t / 2, -i[1] / 2, zp]) cube([t, i[1], zf - zp]);
     for (r = [1:rows - 1]) translate([-i[0] / 2, (rows / 2 - r) * p - t / 2, zp]) cube([i[0], t, zf - zp]);
+}
+
+// Kammerwaende reichen in die Fraesschlitze der Platine (Schlitz 1,2 mm, Kreuz an den Ecken), damit kein
+// Licht unter der Wand in die Nachbarkammer faellt. Frei bleibt nur die Mitte jeder Zellkante: dort
+// steht der Steg mit den Leiterbahnen (je nach Reihe/Drehung hoechstens +-1,25 mm um die Kantenmitte).
+// Die Rippe endet FIN_GAP vor der Platinenunterseite (Draehte und Loetstellen auf der Rueckseite).
+// Wo zwei Platinenstuecke aneinanderstossen, sitzt ebenfalls eine Rippe: Jede Kante liegt SLOT/2 = 0,6 mm
+// hinter der Zellgrenze, gebrochene Kanten wie der Aussenrand (Panel ab v2.1: 98,8 mm, halber Schlitz am Rand).
+// Aeltere Panels (100 mm) sind am Rand buendig: dort, wo sie an ein anderes Stueck stossen, 0,6 mm abschleifen.
+// outer = true: auch an den Aussenkanten des Rasters (fuer Einzelzellen ohne Rahmen, z. B. Testdruck).
+FIN_T = 1.0;        // Rippendicke im 1,2-mm-Schlitz
+FIN_FREE = 1.85;    // halbe Aussparung fuer den Steg (1,25 + 0,6 Luft)
+FIN_GAP = 0.2;
+module sp_fins(rows, cols, zp, piece = undef, outer = false) {
+    p = sp_pitch(); h = sp_pcb_t() - FIN_GAP; l = p / 2 - FIN_FREE;
+    same = function(a, b) piece == undef || piece(a[0], a[1]) == piece(b[0], b[1]);
+    inside = function(k, n) k > 0 && k < n;
+    e0 = outer ? 0 : 1; ec = outer ? cols : cols - 1; er = outer ? rows : rows - 1;
+    // senkrechte Zellkanten (zwischen Spalte c - 1 und c)
+    for (r = [0:rows - 1], c = [e0:ec])
+        if (!inside(c, cols) || same([r, c - 1], [r, c])) {
+        x = (c - cols / 2) * p; y = (rows / 2 - r - 0.5) * p;
+        for (y0 = [y - p / 2, y + FIN_FREE]) translate([x - FIN_T / 2, y0, zp - h]) cube([FIN_T, l, h + 0.01]);
+    }
+    // waagerechte Zellkanten (zwischen Reihe r - 1 und r)
+    for (r = [e0:er], c = [0:cols - 1])
+        if (!inside(r, rows) || same([r - 1, c], [r, c])) {
+        x = (c + 0.5 - cols / 2) * p; y = (rows / 2 - r) * p;
+        for (x0 = [x - p / 2, x + FIN_FREE]) translate([x0, y - FIN_T / 2, zp - h]) cube([l, FIN_T, h + 0.01]);
+    }
 }
 
 // Schraubdome fuer M2-Kunststoffschrauben (2,2 x 6,5) in den Kammerecken, 6 mm hoch.

@@ -1,6 +1,6 @@
 # ws2812b-snap-panel
 
-Brechbares LED-Panel: **100 × 100 mm, 5 × 5 adressierbare LEDs im 20-mm-Raster**. Jede LED sitzt auf einer
+Brechbares LED-Panel: **98,8 × 98,8 mm, 5 × 5 adressierbare LEDs im 20-mm-Raster**. Jede LED sitzt auf einer
 eigenen 20 × 20-mm-Zelle. Das Panel kann an jeder Zellgrenze auseinandergebrochen werden, z. B. in
 4 × 4, 3 × 5, Streifen oder einzelne Zellen. Jedes Stück funktioniert für sich oder zusammen mit anderen.
 Gedacht für Wortuhren, Wort-Thermometer und andere Anzeigen mit Lichtkammern.
@@ -73,7 +73,7 @@ Die Fertigungsdaten liegen nicht im Repo, sondern werden erzeugt (siehe [Neu erz
 | `…-handbestueckung.csv` | alle übrigen Teile |
 | `….step`, `…-oben.png`, `…-unten.png` | 3D-Modell und Ansichten |
 
-Einstellungen: 2 Lagen, FR-4, 1,6 mm, 100 × 100 mm. Die Schlitze sind normale Innenfräsungen. JLCPCB verlangt dafür keinen Aufpreis
+Einstellungen: 2 Lagen, FR-4, 1,6 mm, 98,8 × 98,8 mm. Die Schlitze sind normale Innenfräsungen. JLCPCB verlangt dafür keinen Aufpreis
 (keine „Panelisierung durch JLCPCB“ wählen, das Panel ist schon fertig). Bei SMD-Bestückung die Drehung der
 LEDs in der Vorschau prüfen.
 
