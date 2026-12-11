@@ -95,7 +95,6 @@ module sp_front(letters, rows, cols, size = 12, cav = sp_cavity(), ch = sp_chamb
             }
             sp_grid(rows, cols, zp, zf);
             sp_posts(rows, cols, zp, posts, ch = zf - zp);
-            sp_cover_stops(i, cav);
         }
         // Buchstaben ganz durch die Front (auch Innenflaechen wie bei O/A frei, ohne Stege)
         translate([0, 0, zf - 0.01]) linear_extrude(sp_front_t() + 0.02) sp_letters_2d(letters, rows, cols, size);
@@ -107,6 +106,8 @@ module sp_front(letters, rows, cols, size = 12, cav = sp_cavity(), ch = sp_chamb
         if (usbc_x != undef)
             translate([usbc_x, -i[1] / 2 + 1, sp_usbc_z()]) rotate([90, 0, 0])
                 hull() for (x = [-3.25, 3.25]) translate([x, 0, 0]) cylinder(d = 7, h = sp_wall() + 2, $fn = 32);
+        // Falze fuer die Eckenlaschen des Deckels (Anschlag)
+        sp_cover_stop_cuts(i);
         // Hebelschlitz zum Abnehmen des Deckels (unten Mitte)
         translate([-6, -o[1] / 2 - 1, -1]) cube([12, sp_wall() + 1.01, 2.5]);   // bis zur Deckelkante
         // LDR (Helligkeitssensor) in der Unterseite, im Elektronikraum
@@ -156,15 +157,24 @@ module sp_posts(rows, cols, zp, posts = "eins", len = 6, ch = sp_chamber()) {
     }
 }
 
-// Anschlaege fuer den Deckel in den Innenecken
-module sp_cover_stops(i, cav = sp_cavity()) {
-    for (sx = [-1, 1], sy = [-1, 1]) {
-        k = [sx * i[0] / 2, sy * i[1] / 2];
-        hull() {
-            translate([k[0] - (sx > 0 ? 8 : 0), k[1] - (sy > 0 ? 8 : 0), sp_cover_t()]) cube([8, 8, 2]);
-            translate([k[0] - (sx > 0 ? 0.5 : 0), k[1] - (sy > 0 ? 0.5 : 0), sp_cover_t()]) cube([0.5, 0.5, min(10, cav - 3)]);
-        }
-    }
+// Anschlag fuer den Deckel: Eckenlaschen am Deckel (aussen buendig, STOP_T dick, ragen STOP_W ueber den
+// Deckelrand) liegen in Falzen an der Hinterkante der Rahmenwand. So bleibt die Platinenflaeche frei
+// (frueher Platten in den Innenecken der Front: Platinen liessen sich nicht einsetzen, und beim Druck mit
+// der Front nach unten waren es fast waagerechte Ueberhaenge). Weg von den Clips (die sitzen bei +-i/4).
+STOP_T = 1;         // Dicke der Lasche = Tiefe des Falzes
+STOP_W = 1.5;       // Ueberstand ueber den Deckelrand (Rahmenwand ist sp_wall() = 4 dick)
+STOP_L = 12;        // Laenge an jeder Kante, von der Ecke gemessen
+module sp_cover_stops(c) {
+    for (sx = [-1, 1], sy = [-1, 1])
+        translate([sx > 0 ? c[0] / 2 - STOP_L : -c[0] / 2 - STOP_W, sy > 0 ? c[1] / 2 - STOP_L : -c[1] / 2 - STOP_W, 0])
+            cube([STOP_L + STOP_W, STOP_L + STOP_W, STOP_T]);
+}
+// Falze in der Rahmenwand (in sp_front abziehen), CLIP_GAP Luft um die Laschen
+module sp_cover_stop_cuts(i) {
+    w = STOP_W + 2 * CLIP_GAP; l = STOP_L + 1;
+    for (sx = [-1, 1], sy = [-1, 1])
+        translate([sx > 0 ? i[0] / 2 - l : -i[0] / 2 - w + CLIP_GAP, sy > 0 ? i[1] / 2 - l : -i[1] / 2 - w + CLIP_GAP, -1])
+            cube([l + w - CLIP_GAP, l + w - CLIP_GAP, STOP_T + 1]);
 }
 
 // ---------------- Rueckdeckel ----------------
@@ -182,6 +192,7 @@ module sp_cover(rows, cols, keyholes = true, usbc_x = undef) {
             for (p = sp_clip_pos(rows, cols)) translate([p[0], p[1], 0]) rotate(p[2]) sp_clip_arm();
             for (x = kx) translate([x, ky, 0]) sp_keyhole_boss();
             if (usbc_x != undef) translate([usbc_x, -i[1] / 2, 0]) sp_usbc_holder();
+            sp_cover_stops(c);
             children();
         }
         for (p = sp_clip_pos(rows, cols)) translate([p[0], p[1], 0]) rotate(p[2]) sp_clip_cut();
