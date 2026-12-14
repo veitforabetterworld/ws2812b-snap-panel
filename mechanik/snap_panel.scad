@@ -138,15 +138,22 @@ module sp_grid(rows, cols, zp, zf) {
 
 // Kammerwaende reichen in die Fraesschlitze der Platine (Schlitz 1,2 mm, Kreuz an den Ecken), damit kein
 // Licht unter der Wand in die Nachbarkammer faellt. Frei bleibt nur die Mitte jeder Zellkante: dort
-// steht der Steg mit den Leiterbahnen (je nach Reihe/Drehung hoechstens +-1,25 mm um die Kantenmitte).
+// steht der Steg mit den Leiterbahnen (je nach Reihe/Drehung hoechstens +-1,1 mm um die Kantenmitte).
 // Die Rippe endet FIN_GAP vor der Platinenunterseite (Draehte und Loetstellen auf der Rueckseite).
 // Wo zwei Platinenstuecke aneinanderstossen, sitzt ebenfalls eine Rippe: Jede Kante liegt SLOT/2 = 0,6 mm
 // hinter der Zellgrenze, gebrochene Kanten wie der Aussenrand (Panel ab v2.1: 98,8 mm, halber Schlitz am Rand).
 // Aeltere Panels (100 mm) sind am Rand buendig: dort, wo sie an ein anderes Stueck stossen, 0,6 mm abschleifen.
 // outer = true: auch an den Aussenkanten des Rasters (fuer Einzelzellen ohne Rahmen, z. B. Testdruck).
-FIN_T = 1.0;        // Rippendicke im 1,2-mm-Schlitz
-FIN_FREE = 1.85;    // halbe Aussparung fuer den Steg (1,25 + 0,6 Luft)
+FIN_T = 0.8;        // Rippendicke im 1,2-mm-Schlitz: 0,2 mm Luft je Seite (Druck- und Schrumpftoleranz)
+FIN_CH = 0.2;       // Einfuehrschraege an der Rippenspitze: je Seite 0,2 mm schmaler ...
+FIN_CH_H = 0.5;     // ... ueber 0,5 mm Hoehe (Spitze 0,4 mm breit)
+FIN_FREE = 1.85;    // halbe Aussparung fuer den Steg (Steg hoechstens 1,1 mm + Luft)
 FIN_GAP = 0.2;
+// Eine Rippe in y-Richtung (Laenge l), Spitze unten bei z = 0, Breite mittig um x = 0
+module sp_fin(l, h) hull() {
+    translate([-FIN_T / 2, 0, FIN_CH_H]) cube([FIN_T, l, h - FIN_CH_H]);
+    translate([-FIN_T / 2 + FIN_CH, 0, 0]) cube([FIN_T - 2 * FIN_CH, l, 0.01]);
+}
 module sp_fins(rows, cols, zp, piece = undef, outer = false) {
     p = sp_pitch(); h = sp_pcb_t() - FIN_GAP; l = p / 2 - FIN_FREE;
     same = function(a, b) piece == undef || piece(a[0], a[1]) == piece(b[0], b[1]);
@@ -156,13 +163,13 @@ module sp_fins(rows, cols, zp, piece = undef, outer = false) {
     for (r = [0:rows - 1], c = [e0:ec])
         if (!inside(c, cols) || same([r, c - 1], [r, c])) {
         x = (c - cols / 2) * p; y = (rows / 2 - r - 0.5) * p;
-        for (y0 = [y - p / 2, y + FIN_FREE]) translate([x - FIN_T / 2, y0, zp - h]) cube([FIN_T, l, h + 0.01]);
+        for (y0 = [y - p / 2, y + FIN_FREE]) translate([x, y0, zp - h]) sp_fin(l, h + 0.01);
     }
     // waagerechte Zellkanten (zwischen Reihe r - 1 und r)
     for (r = [e0:er], c = [0:cols - 1])
         if (!inside(r, rows) || same([r - 1, c], [r, c])) {
         x = (c + 0.5 - cols / 2) * p; y = (rows / 2 - r) * p;
-        for (x0 = [x - p / 2, x + FIN_FREE]) translate([x0, y - FIN_T / 2, zp - h]) cube([l, FIN_T, h + 0.01]);
+        for (x0 = [x - p / 2, x + FIN_FREE]) translate([x0 + l, y, zp - h]) rotate([0, 0, 90]) sp_fin(l, h + 0.01);
     }
 }
 

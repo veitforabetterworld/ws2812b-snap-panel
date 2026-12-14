@@ -59,7 +59,7 @@ Reihe 1, 3, 5 laufen nach **rechts**, Reihe 2 und 4 nach **links**. Eine Zelle e
 Zwischen den Zellen liegen 1,2 mm breite Frässchlitze. Pro Zellkante bleibt nur **ein schmaler Steg** stehen,
 gerade breit genug für die Leiterbahnen:
 
-- senkrechte Kanten: **1,85 mm** (Daten + 5 V oben, GND unten)
+- senkrechte Kanten: **1,55 mm** (Daten 0,2 mm + 5 V oben, GND unten)
 - waagerechte Kanten: **1,55 mm**: oben 5 V + Leitung nach unten, unten GND + Leitung nach oben.
   Die beiden Brücken-Leitungen liegen übereinander, so sind es je Lage nur zwei Bahnen.
 

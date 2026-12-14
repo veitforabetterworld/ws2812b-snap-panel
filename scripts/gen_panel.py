@@ -45,7 +45,8 @@ W_SIG, W_TAB, W_PWR, W_LOC = 0.3, 0.5, 0.8, 0.4   # Daten, 5V ueber den Steg, 5V
 VIA_D, VIA_DRILL = 0.7, 0.35
 PAD_D, PAD_DRILL = 1.8, 0.9    # Loetpunkte (Draht von unten durchstecken)
 MH_D = 2.2                      # Befestigungsloch fuer M2
-YT = 0.65                       # 5V auf dem senkrechten Steg (Daten bei y = 0)
+YT = 0.55                       # 5V auf dem senkrechten Steg (Daten bei y = 0)
+W_VTAB, X_VTAB = 0.2, 8.0       # Daten am senkrechten Steg schmal (bis |x| = 8,0), damit der Steg nur 1,55 mm braucht
 
 OX, OY = 100.0, 100.0
 mm = pcbnew.FromMM
@@ -54,8 +55,10 @@ def V(x, y): return pcbnew.VECTOR2I(mm(OX + x), mm(OY + y))
 # ---------------- Zellen-Vorlage (gerade Reihe, Daten nach rechts) ----------------
 # Netze: DI, DO, V (+5V), G (GND).  Abschnitte, die am Aussenrand enden, werden weggelassen.
 COMMON_TRACKS = [
-    ('DI', W_SIG, [(-HALF, 0), (-6.5, 0)]),                    # Steg links -> Loetpunkt DI
-    ('DO', W_SIG, [(6.5, 0), (HALF, 0)]),                      # Loetpunkt DO -> Steg rechts
+    ('DI', W_VTAB, [(-HALF, 0), (-X_VTAB, 0)]),                # Steg links -> Loetpunkt DI
+    ('DI', W_SIG, [(-X_VTAB, 0), (-6.5, 0)]),
+    ('DO', W_SIG, [(6.5, 0), (X_VTAB, 0)]),                    # Loetpunkt DO -> Steg rechts
+    ('DO', W_VTAB, [(X_VTAB, 0), (HALF, 0)]),
     ('V', W_TAB, [(-HALF, YT), (-8.6, YT)]),                   # 5V vom Steg links auf die Schiene
     ('V', W_TAB, [(-8.6, YT), (-5.75, 3.5)]),
     ('V', W_TAB, [(HALF, YT), (8.6, YT)]),                     # 5V vom Steg rechts
@@ -180,10 +183,10 @@ LINK_VIAS = {
 HOLES = [(6.5, -6.5), (-6.5, 6.5)]   # bei 180 Grad Drehung auf sich selbst abgebildet
 
 # Stege (Start, Ende) entlang der Zellkante: so schmal wie moeglich, nur fuer die Leiterbahnen.
-#   senkrechte Kanten: Daten (y = 0, 0,3 mm) + 5V (y = 0,65, 0,5 mm), GND unten -> 1,85 mm
+#   senkrechte Kanten: Daten (y = 0, 0,2 mm) + 5V (y = 0,55, 0,5 mm), GND unten -> 1,55 mm
 #   waagerechte Kanten: oben 5V (x = 0, 0,5 mm) + Daten (0,2 mm, x = +/-0,6), unten Daten (unter 5V) + GND
 #   (unter der oberen Datenleitung) -> 1,55 mm. Unter geraden Reihen liegt der Steg rechts der Mitte.
-TABS_V = [(-0.6, 1.25)]
+TABS_V = [(-0.45, 1.1)]
 TABS_H = {0: [(-0.55, 1.0)], 1: [(-1.0, 0.55)]}   # nach Paritaet der Reihe ueber dem Steg
 
 # ---------------- Board ----------------
