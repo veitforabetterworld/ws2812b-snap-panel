@@ -5,7 +5,9 @@ eigenen 20 × 20-mm-Zelle. Das Panel kann an jeder Zellgrenze auseinandergebroch
 4 × 4, 3 × 5, Streifen oder einzelne Zellen. Jedes Stück funktioniert für sich oder zusammen mit anderen.
 Gedacht für Wortuhren, Wort-Thermometer und andere Anzeigen mit Lichtkammern.
 
-![SMD-Variante von oben](bilder/smd-oben.png)
+| SMD (WS2812B 5050) | THT (WS2812D-F5, 5 mm) |
+|---|---|
+| ![SMD-Variante von oben](bilder/smd-oben.png) | ![THT-Variante von oben](bilder/tht-oben.png) |
 
 ## Zwei Varianten
 
@@ -120,7 +122,7 @@ git submodule update --init
 python tools/kicad/pft.py gen            # kicad/ws2812b-snap-panel-{smd,tht}.kicad_pcb erzeugen (zum Öffnen in KiCad)
 python tools/kicad/pft.py export         # erzeugt neu, DRC, Fertigungsdaten nach build/smd und build/tht
 python tools/kicad/pft.py export smd     # nur eine Variante
-python tools/kicad/pft.py render         # README-Bild bilder/smd-oben.png
+python tools/kicad/pft.py render         # README-Bilder bilder/smd-oben.png, bilder/tht-oben.png
 ```
 
 ## Lizenz

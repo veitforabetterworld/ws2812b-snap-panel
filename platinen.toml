@@ -10,3 +10,4 @@ readme_bild = "bilder/smd-oben.png"
 [platinen.tht]
 pcb = "kicad/ws2812b-snap-panel-tht.kicad_pcb"
 erzeugen = ["scripts/gen_panel.py", "tht"]
+readme_bild = "bilder/tht-oben.png"
