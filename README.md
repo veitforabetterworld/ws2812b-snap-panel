@@ -12,20 +12,23 @@ Gedacht für Wortuhren, Wort-Thermometer und andere Anzeigen mit Lichtkammern.
 | Variante | LED | Kondensator | Löten |
 |---|---|---|---|
 | `smd` | WS2812B (5050) | 100 nF, 0603 | Bestückung durch JLCPCB (BOM/CPL aus `pft.py export`) oder Heißluft |
-| `tht` | 5-mm-LED mit Controller, 4 Beine: **PL9823-F5** oder **WS2812D-F5** | 100 nF Scheibenkondensator, RM 2,5 mm | normaler Lötkolben |
+| `tht` | 5-mm-LED mit Controller, 4 Beine: **WS2812D-F5** | 100 nF Scheibenkondensator, RM 2,5 mm | normaler Lötkolben |
 
-**THT-Pinbelegung:** `DI + G DO` (1 DIN, 2 VDD, 3 GND, 4 DOUT), eckiges Pad und flache Seite der LED = **DI**.
+**THT-Pinbelegung:** von links `DI G + DO` (1 DOUT, 2 VDD, 3 GND, 4 DIN wie beim WS2812D-F5), eckiges Pad und
+flache Seite der LED = **DO**, das längste Bein ist `+`. Der **PL9823-F5** hat die umgekehrte Folge (DIN, VDD,
+GND, DOUT) und passt nicht: Mit DIN auf `DI` wären + und GND vertauscht.
 Die Belegung steht neben jedem Pin auf beiden Seiten der Platine. Je nach Hersteller kann sie abweichen,
-also vor dem Bestellen mit dem Datenblatt vergleichen. Die Beine dürfen leicht gespreizt werden: Die Pads haben
-2,16 mm Abstand statt 1,27 mm, damit sie sich gut von Hand löten lassen.
+also vor dem Bestellen mit dem Datenblatt vergleichen. Die Pads haben 1,27 mm Abstand wie die Beine, die LED
+sitzt ohne Biegen gerade. Zwischen den Pads sind nur 0,2 mm: mit dünner Spitze und wenig Zinn löten.
 
 ## Aufbau einer Zelle
 
 - **Oberseite:** LED, 100 nF, Daten `DI → DO` und +5 V
 - **Unterseite:** durchgehende GND-Fläche
 - **Lötpunkte** je Zelle (durchkontaktiert, Ø 0,9 mm, Draht von unten durchstecken): `DI`, `DO`, `5V`, `GND`
-- **2 Lötbrücken** je Zelle auf der Oberseite, neben `DO`: eine mit Pfeil **nach oben**, eine mit Pfeil
-  **nach unten** (zwei Pads mit 0,3 mm Abstand, ohne Lotpaste)
+- **2 Lötbrücken** je Zelle neben `DO`, auf **Ober- und Unterseite** (Pads durchkontaktiert, von der Seite
+  zuzinnen, die gerade erreichbar ist): eine mit Pfeil **nach oben**, eine mit Pfeil **nach unten** (zwei Pads
+  mit 0,3 mm Abstand, ohne Lotpaste)
 - **2 Befestigungslöcher** für M2-Kunststoffschrauben (2,2 × 6,5), in jeder Zelle oben rechts und unten links.
   Bei einer gedrehten Zelle liegen sie wieder an denselben Stellen.
 - Alle Bauteile (`D7`, `C7 100nF`), Lötpunkte und die Datenrichtung (Pfeil) sind oben **und** unten beschriftet.

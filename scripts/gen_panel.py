@@ -1,6 +1,6 @@
-# Erzeugt das brechbare WS2812B-Panel (100 x 100 mm, 5 x 5 LEDs, Raster 20 mm) in zwei Varianten:
+# Erzeugt das brechbare WS2812B-Panel (98,8 x 98,8 mm, 5 x 5 LEDs, Raster 20 mm) in zwei Varianten:
 #   smd: WS2812B 5050 + 100 nF 0603 (Bestueckung z. B. durch JLCPCB oder mit Heissluft)
-#   tht: 5-mm-LED mit eingebautem Controller (PL9823-F5 / WS2812D-F5) + 100 nF Scheibenkondensator,
+#   tht: 5-mm-LED mit eingebautem Controller (WS2812D-F5) + 100 nF Scheibenkondensator,
 #        alles mit normalem Loetkolben loetbar
 #
 # Aufruf mit KiCads Python (pcbnew):
@@ -16,7 +16,8 @@
 #   - Zwischen den Zellen: Fraesschlitze. Je Zellkante bleibt nur EIN schmaler Steg stehen,
 #     gerade breit genug fuer die Leiterbahnen (Daten + 5V oben, GND unten).
 #   - Loetbruecken zur Nachbarreihe: auf der DO-Seite jeder LED je eine Bruecke nach oben und nach unten
-#     (zwei Pads, 0,3 mm Abstand, mit Loetzinn verbinden) mit Pfeil. Sie verbinden DO dieser LED mit DI
+#     (zwei Pads, 0,3 mm Abstand, mit Loetzinn verbinden) mit Pfeil, oben UND unten (Pads durchkontaktiert,
+#     zuzinnen von der Seite, die gerade erreichbar ist). Sie verbinden DO dieser LED mit DI
 #     der LED darueber bzw. darunter (die liegt wegen des Zickzacks auf derselben Seite). So wird ein
 #     zurechtgebrochenes Stueck ohne Draehte zur Schlangenlinie verbunden. Leitung nach unten auf der
 #     Oberseite, nach oben auf der Unterseite -> je Steg und Lage hoechstens zwei Bahnen.
@@ -83,24 +84,29 @@ if VARIANT == 'smd':
     LABELS_TOP = [('D#', (3.9, -4.5)), ('C# 100nF', (-3.9, -5.4))]
     DI_UP = [(-6.5, 0), (-6.5, -2.7), (-1.6, -7.6), (-0.6, -8.6), (-0.6, -HALF)]
 else:
-    # 4 Pins in einer Reihe (Abstand 2,16 mm): 1 DIN, 2 VDD, 3 GND, 4 DOUT (PL9823-F5 / WS2812D-F5).
-    # Flache Seite der LED = Pin 1 (DIN). Pins sind auf beiden Seiten beschriftet.
-    LED = ('LED_THT', 'LED_D5.0mm-4_RGB_Wide_Pins', (-3.2385, 0), 0, 'PL9823-F5',
-           {'1': 'DI', '2': 'V', '3': 'G', '4': 'DO'})
+    # 4 Pins in einer Reihe (Abstand 1,27 mm wie die Beine, LED sitzt ohne Biegen gerade): 1 DOUT, 2 VDD, 3 GND, 4 DIN (WS2812D-F5, Datenblatt Worldsemi).
+    # Footprint um 180 Grad gedreht: Pin 1 (eckiges Pad, flache Seite) liegt rechts bei DO, DIN links.
+    # Achtung: PL9823-F5 hat die umgekehrte Folge (DIN, VDD, GND, DOUT) und passt NICHT.
+    # Pins sind auf beiden Seiten beschriftet (DI/DO aussen neben den Pads, die Pads sind nur 1,07 mm breit).
+    # Bohrung 0,8 statt 0,9 mm (Beine 0,5 mm quadratisch, Diagonale 0,71 mm), damit im 1,07-mm-Pad ein
+    # Restring von 0,135 mm bleibt.
+    LED_DRILL = 0.8
+    LED = ('LED_THT', 'LED_D5.0mm-4_RGB', (1.905, 0), 180, 'WS2812D-F5',
+           {'1': 'DO', '2': 'V', '3': 'G', '4': 'DI'})
     CAP = ('Capacitor_THT', 'C_Disc_D3.0mm_W1.6mm_P2.50mm', (-3.0, -4.5), 0, {'1': 'V', '2': 'G'})
     TOP_TRACKS = COMMON_TRACKS + [
-        ('DI', W_SIG, [(-6.5, 0), (-3.2385, 0)]),
-        ('DO', W_SIG, [(3.2385, 0), (6.5, 0)]),
-        ('V', 0.6, [(-1.0795, 0), (-1.0795, 3.5)]),                   # VDD
+        ('DI', W_SIG, [(-6.5, 0), (-1.905, 0)]),
+        ('DO', W_SIG, [(1.905, 0), (6.5, 0)]),
+        ('V', 0.6, [(0.635, 0), (0.635, 3.5)]),                       # VDD
         ('V', W_TAB, [(0, -9.3), (0, -7.6)]),
         ('V', W_PWR, [(0, -7.6), (-3.27, -7.6), (-4.87, -6.0)]),
         ('V', W_LOC, [(-4.87, -6.0), (-3.0, -4.5)]),                  # -> Kondensator
     ]
     BRIDGE_X, BRIDGE_Y = -4.87, -6.0
-    VDD_X = -1.0795
+    VDD_X = 0.635
     VIAS = []
     LABELS_TOP = [('D#', (4.1, -4.6)), ('C# 100nF', (-1.75, -6.3))]
-    PIN_LABELS = [('DI', -3.2385), ('+', -1.0795), ('G', 1.0795), ('DO', 3.2385)]
+    PIN_LABELS = [('DI', -3.3), ('G', -0.635), ('+', 0.635), ('DO', 3.3)]
     DI_UP = [(-6.5, 0), (-6.5, -7.0), (-5.1, -8.4), (-0.6, -8.4), (-0.6, -HALF)]
 # 5V-Schiene (y = 3,5), an allen Abzweigen geteilt, damit Stummel am Panelrand entfernt werden koennen
 _xs = sorted({-5.75, -3.2, 0.0, 5.75, BRIDGE_X, VDD_X})
@@ -125,6 +131,7 @@ LX = 0.6
 JP_UP = [(6.5, -2.2), (6.5, -3.5)]          # Pad 1 (DO), Pad 2 (zur Zelle an der Vorlagen-Oberkante)
 JP_DN = [(6.5, 5.3), (6.5, 6.6)]            # Pad 1 (DO), Pad 2 (zur Zelle an der Vorlagen-Unterkante)
 JP_PAD = (1.5, 1.0)                         # Pad Breite x Hoehe, Abstand 0,3 mm
+JP_DRILL = 0.3                              # Durchkontaktierung im Pad: Bruecke auf beiden Seiten
 VY = 4.25                                   # Durchkontaktierung unter der 5V-Schiene hindurch
 W_LTAB = 0.2                                # Datenleitung ueber den waagerechten Steg
 BX = 0.15                                   # Unterseiten-Leitung auf dem Steg: unter 5V, auf ihrer Anlaufseite
@@ -258,16 +265,18 @@ def make_pad(fp, num, pos, kind):
     p.SetPosition(V(*pos))
     return p
 
-def smd_pad(fp, num, pos, size):
+def jp_pad(fp, num, pos, size):
+    """Loetbrueckenpad auf Ober- und Unterseite, mit kleiner Durchkontaktierung verbunden."""
     p = pcbnew.PAD(fp)
     p.SetNumber(num)
-    p.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
+    p.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
     p.SetShape(pcbnew.PAD_SHAPE_ROUNDRECT)
     p.SetRoundRectRadiusRatio(0.25)
     p.SetSize(pcbnew.VECTOR2I(mm(size[0]), mm(size[1])))
+    p.SetDrillSize(pcbnew.VECTOR2I(mm(JP_DRILL), mm(JP_DRILL)))
     ls = pcbnew.LSET()
-    ls.AddLayer(pcbnew.F_Cu)
-    ls.AddLayer(pcbnew.F_Mask)          # ohne Lotpaste: die Bruecke wird von Hand geschlossen
+    for l in (pcbnew.F_Cu, pcbnew.B_Cu, pcbnew.F_Mask, pcbnew.B_Mask):   # ohne Lotpaste: von Hand zuzinnen
+        ls.AddLayer(l)
     p.SetLayerSet(ls)
     fp.Add(p)
     p.SetPosition(V(*pos))
@@ -305,12 +314,14 @@ def arrow(T, odd, layer):
     silk_line(b, (b[0] - s * 0.8, b[1] + 0.6), layer)
 
 def jp_arrow(T, y0, y1):
-    """Pfeil neben einer Loetbruecke (Vorlagenkoordinaten, Spitze bei y1), wird mit der Zelle gedreht."""
+    """Pfeil neben einer Loetbruecke (Vorlagenkoordinaten, Spitze bei y1), wird mit der Zelle gedreht.
+    Oben und unten an derselben Stelle: der Pfeil zeigt auf beiden Seiten zur selben Nachbarreihe."""
     x = 8.2
     d = 1 if y1 > y0 else -1
-    silk_line(T((x, y0)), T((x, y1)), pcbnew.F_SilkS)
-    silk_line(T((x, y1)), T((x - 0.55, y1 - d * 0.7)), pcbnew.F_SilkS)
-    silk_line(T((x, y1)), T((x + 0.55, y1 - d * 0.7)), pcbnew.F_SilkS)
+    for layer in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+        silk_line(T((x, y0)), T((x, y1)), layer)
+        silk_line(T((x, y1)), T((x - 0.55, y1 - d * 0.7)), layer)
+        silk_line(T((x, y1)), T((x + 0.55, y1 - d * 0.7)), layer)
 
 n = 0
 for r in range(N):
@@ -335,8 +346,8 @@ for r in range(N):
             jp.SetFPID(pcbnew.LIB_ID(BASE, 'Loetbruecke'))
             board.Add(jp)
             jp.SetPosition(V(*T(((pads[0][0] + pads[1][0]) / 2, (pads[0][1] + pads[1][1]) / 2))))
-            smd_pad(jp, '1', T(pads[0]), JP_PAD).SetNet(net(nm['DO']))
-            smd_pad(jp, '2', T(pads[1]), JP_PAD).SetNet(net(nm['LU' if d == 'up' else 'LD']))
+            jp_pad(jp, '1', T(pads[0]), JP_PAD).SetNet(net(nm['DO']))
+            jp_pad(jp, '2', T(pads[1]), JP_PAD).SetNet(net(nm['LU' if d == 'up' else 'LD']))
             board_only(jp)
             y0, y1 = (pads[0][1] + 0.2, pads[1][1] - 0.9) if d == 'up' else (pads[0][1] - 0.5, pads[1][1] + 0.6)
             jp_arrow(T, y0, y1)
@@ -349,6 +360,8 @@ for r in range(N):
         led.SetPosition(V(*T(pos)))
         for p in led.Pads():
             p.SetNet(net(nm[pins[p.GetNumber()]]))
+            if VARIANT == 'tht':
+                p.SetDrillSize(pcbnew.VECTOR2I(mm(LED_DRILL), mm(LED_DRILL)))
         # Kondensator
         lib, fpn, pos, rot, pins = CAP
         cap = lib_fp(lib, fpn)
